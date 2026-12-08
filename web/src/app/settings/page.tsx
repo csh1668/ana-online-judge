@@ -30,6 +30,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 		getMainExternalSite(user.id),
 		getMySolvedacLinkAction(),
 	]);
+	// 대회 전용 계정과 가장 중에는 연동할 수 없으므로 행을 숨긴다.
+	const showSolvedac =
+		solvedac.enabled && !session?.user?.impersonator && !session?.user?.contestId;
 
 	return (
 		<PageShell width="narrow" breadcrumb={[{ label: "설정" }]}>
@@ -45,7 +48,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 					<CardTitle>외부 연동</CardTitle>
 				</CardHeader>
 				<CardContent>
-					{solvedac.enabled ? (
+					{showSolvedac ? (
 						<SolvedacLinkRow
 							link={solvedac.link}
 							linked={typeof sp.solvedac === "string" && sp.solvedac === "linked"}

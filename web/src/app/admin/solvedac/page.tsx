@@ -6,7 +6,6 @@ import {
 	isSolvedacEnabledAction,
 	listSolvedacAdminProblemsAction,
 	listSolvedacTagMappingAction,
-	parseSolvedacAdminFilter,
 } from "@/actions/admin/solvedac";
 import { SelectionProvider } from "@/components/admin/selection-context";
 import { PageHeader } from "@/components/layout/page-header";
@@ -15,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PaginationLinks } from "@/components/ui/pagination-links";
+import { parseSolvedacAdminFilter } from "@/lib/solvedac/admin-filter";
 import { cn } from "@/lib/utils";
 import { FailedOutboxTable } from "./_components/failed-outbox-table";
 import { LinkShell } from "./_components/link-shell";
@@ -56,7 +56,7 @@ const tabLinkClass = (active: boolean) =>
 
 async function ProblemsTab({ params }: { params: SearchParams }) {
 	const page = Math.max(1, Number.parseInt(params.page ?? "1", 10) || 1);
-	const filter = await parseSolvedacAdminFilter(params);
+	const filter = parseSolvedacAdminFilter(params);
 	const { rows, total } = await listSolvedacAdminProblemsAction(filter, {
 		page,
 		limit: PAGE_SIZE,

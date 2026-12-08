@@ -1,3 +1,4 @@
+import "server-only";
 import { and, asc, count, eq, ilike, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -8,16 +9,13 @@ import {
 	solvedacProblems,
 } from "@/db/schema";
 import { col } from "@/lib/db-helpers";
+import {
+	parseSolvedacAdminFilter,
+	type SolvedacAdminFilter,
+	type SolvedacAdminState,
+} from "@/lib/solvedac/admin-filter";
 
-export type SolvedacAdminState = "active" | "paused" | "unlinked" | "refused";
-
-export type SolvedacAdminFilter = {
-	q?: string;
-	state?: SolvedacAdminState;
-	problemType?: ProblemType;
-	isPublic?: boolean;
-	hasSource?: boolean;
-};
+export type { SolvedacAdminFilter, SolvedacAdminState };
 
 export type SolvedacAdminRow = {
 	id: number;
@@ -33,33 +31,6 @@ export type SolvedacAdminRow = {
 };
 
 export const SOLVEDAC_ADMIN_ID_CAP = 5000;
-
-const STATES = new Set(["active", "paused", "unlinked", "refused"]);
-const PROBLEM_TYPES = new Set(["icpc", "special_judge", "anigma", "interactive", "two_step"]);
-
-function boolParam(v: string | undefined): boolean | undefined {
-	return v === "true" ? true : v === "false" ? false : undefined;
-}
-
-export function parseSolvedacAdminFilter(params: {
-	q?: string;
-	state?: string;
-	problemType?: string;
-	isPublic?: string;
-	hasSource?: string;
-}): SolvedacAdminFilter {
-	return {
-		q: params.q?.trim() || undefined,
-		state:
-			params.state && STATES.has(params.state) ? (params.state as SolvedacAdminState) : undefined,
-		problemType:
-			params.problemType && PROBLEM_TYPES.has(params.problemType)
-				? (params.problemType as ProblemType)
-				: undefined,
-		isPublic: boolParam(params.isPublic),
-		hasSource: boolParam(params.hasSource),
-	};
-}
 
 /** 클라이언트가 보낸 필터를 화이트리스트로 다시 검증한다. */
 export function sanitizeSolvedacAdminFilter(input: unknown): SolvedacAdminFilter {

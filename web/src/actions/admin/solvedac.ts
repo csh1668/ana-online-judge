@@ -17,12 +17,6 @@ export type SolvedacAdminFilter = listSvc.SolvedacAdminFilter;
 export type SolvedacAdminRow = listSvc.SolvedacAdminRow;
 export type BulkLinkResult = linkSvc.BulkLinkResult;
 
-export async function parseSolvedacAdminFilter(
-	...args: Parameters<typeof listSvc.parseSolvedacAdminFilter>
-) {
-	return listSvc.parseSolvedacAdminFilter(...args);
-}
-
 export async function listSolvedacAdminProblemsAction(
 	...args: Parameters<typeof listSvc.listSolvedacAdminProblems>
 ) {

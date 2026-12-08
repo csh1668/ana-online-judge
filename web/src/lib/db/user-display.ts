@@ -8,14 +8,6 @@ import { solvedacLinks, userExternalHandles, users } from "@/db/schema";
  */
 export const userDisplayHandle = aliasedTable(userExternalHandles, "main_handle");
 
-export const userDisplaySelect = {
-	name: users.name,
-	username: users.username,
-	mainExternalSite: users.mainExternalSite,
-	mainExternalRating: userDisplayHandle.rating,
-	solvedacTier: solvedacLinks.tier,
-} as const;
-
 export const userDisplayJoin = {
 	table: userDisplayHandle,
 	on: and(
