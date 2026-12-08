@@ -15,6 +15,7 @@ import {
 	problemSources,
 	problems,
 	solvedacLinks,
+	solvedacProblems,
 	sources,
 	submissions,
 	type Translations,
@@ -118,8 +119,10 @@ export async function getAdminProblems(options?: {
 				testcaseCount: testcaseCountSql.as("testcase_count"),
 				submissionCount: submissionCountSql.as("submission_count"),
 				acceptedUserCount: acceptedUserCountSql.as("accepted_user_count"),
+				solvedacState: solvedacProblems.state,
 			})
 			.from(problems)
+			.leftJoin(solvedacProblems, eq(solvedacProblems.problemId, problems.id))
 			.where(whereClause)
 			.orderBy(orderBy)
 			.limit(limit)

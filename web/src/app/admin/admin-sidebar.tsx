@@ -8,6 +8,7 @@ import {
 	FolderTree,
 	Hammer,
 	LayoutDashboard,
+	Link2,
 	Menu,
 	Newspaper,
 	ScrollText,
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
 const sidebarLinks = [
 	{ href: "/admin", label: "대시보드", icon: LayoutDashboard },
 	{ href: "/admin/problems", label: "문제 관리", icon: FileText },
+	{ href: "/admin/solvedac", label: "solved.ac 연동", icon: Link2 },
 	{ href: "/admin/submissions", label: "제출 관리", icon: Send },
 	{ href: "/admin/contests", label: "대회 관리", icon: Trophy },
 	{ href: "/admin/sources", label: "출처 관리", icon: FolderTree },
