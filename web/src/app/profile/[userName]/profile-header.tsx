@@ -67,11 +67,11 @@ export function ProfileHeader({
 							/>
 						</h1>
 						<div className="flex items-center gap-2">
-							<TierBadge tier={ratingToUserTier(user.rating ?? 0)} kind="user" size="md" />
-							<span className="text-sm text-muted-foreground">Rating {user.rating ?? 0}</span>
-							{user.solvedacHandle !== null && user.solvedacTier !== null && (
+							{user.solvedacHandle !== null ? (
 								<>
-									<TierBadge tier={user.solvedacTier} kind="user" size="md" />
+									{user.solvedacTier !== null && (
+										<TierBadge tier={user.solvedacTier} kind="user" size="md" />
+									)}
 									<a
 										href={`https://solved.ac/profile/${user.solvedacHandle}`}
 										target="_blank"
@@ -80,6 +80,11 @@ export function ProfileHeader({
 									>
 										solved.ac {user.solvedacHandle}
 									</a>
+								</>
+							) : (
+								<>
+									<TierBadge tier={ratingToUserTier(user.rating ?? 0)} kind="user" size="md" />
+									<span className="text-sm text-muted-foreground">Rating {user.rating ?? 0}</span>
 								</>
 							)}
 						</div>
