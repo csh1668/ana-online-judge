@@ -135,6 +135,7 @@ export async function listAllTagsWithProblemCount(options: {
 			slug: algorithmTags.slug,
 			name: algorithmTags.name,
 			description: algorithmTags.description,
+			solvedacKey: algorithmTags.solvedacKey,
 			createdBy: algorithmTags.createdBy,
 			updatedBy: algorithmTags.updatedBy,
 			createdAt: algorithmTags.createdAt,

@@ -100,6 +100,7 @@ export async function listConfirmedTagsForProblem(problemId: number): Promise<Ta
 			slug: algorithmTags.slug,
 			name: algorithmTags.name,
 			description: algorithmTags.description,
+			solvedacKey: algorithmTags.solvedacKey,
 			createdBy: algorithmTags.createdBy,
 			updatedBy: algorithmTags.updatedBy,
 			createdAt: algorithmTags.createdAt,

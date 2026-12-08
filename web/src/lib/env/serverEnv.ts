@@ -36,6 +36,12 @@ const serverEnvSchema = z
 		GOOGLE_CLIENT_ID: z.string().optional(),
 		GOOGLE_CLIENT_SECRET: z.string().optional(),
 
+		// solved.ac partner integration (all optional; integration is off when unset)
+		SOLVEDAC_CLIENT_ID: z.string().optional(),
+		SOLVEDAC_CLIENT_SECRET: z.string().optional(),
+		SOLVEDAC_WEBHOOK_SECRET: z.string().optional(),
+		SOLVEDAC_REDIRECT_URI: z.string().optional(),
+
 		// Cloudflare Turnstile
 		TURNSTILE_SECRET_KEY: z.string().optional(),
 

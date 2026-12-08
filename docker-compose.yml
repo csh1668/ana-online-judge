@@ -150,6 +150,11 @@ services:
       # Google OAuth
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # solved.ac partner integration
+      SOLVEDAC_CLIENT_ID: ${SOLVEDAC_CLIENT_ID:-}
+      SOLVEDAC_CLIENT_SECRET: ${SOLVEDAC_CLIENT_SECRET:-}
+      SOLVEDAC_WEBHOOK_SECRET: ${SOLVEDAC_WEBHOOK_SECRET:-}
+      SOLVEDAC_REDIRECT_URI: ${SOLVEDAC_REDIRECT_URI:-}
       # Cloudflare Turnstile
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       # Server logs viewer (admin)

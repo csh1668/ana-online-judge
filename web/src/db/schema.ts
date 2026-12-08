@@ -58,6 +58,18 @@ export const languageEnum = pgEnum("language", [
 	"csharp",
 	"text",
 ]);
+export const solvedacProblemStateEnum = pgEnum("solvedac_problem_state", [
+	"active",
+	"paused",
+	"removed",
+]);
+export const solvedacOutboxKindEnum = pgEnum("solvedac_outbox_kind", [
+	"problem_upsert",
+	"problem_remove",
+	"standing",
+	"account_remove",
+]);
+
 export const languageInstallStateEnum = pgEnum("language_install_state", [
 	"not_installed",
 	"installing",
@@ -79,6 +91,8 @@ export const languages = pgTable("languages", {
 	defaultCode: text("default_code").notNull().default(""),
 	/** /judge-info에 보여줄 A+B 풀이 코드. null이면 섹션을 숨긴다. */
 	exampleCode: text("example_code"),
+	/** solved.ac 전송용 언어 family (c, cpp, py, js ...). null이면 other로 보낸다. */
+	solvedacFamily: text("solvedac_family"),
 
 	compileCommand: text("compile_command"),
 	runCommand: text("run_command").notNull(),
@@ -171,30 +185,40 @@ export const workshopInvocationKindEnum = pgEnum("workshop_invocation_kind", [
 ]);
 
 // Users table
-export const users = pgTable("users", {
-	id: serial("id").primaryKey(),
-	username: text("username").notNull().unique(), // 로그인용 아이디
-	email: text("email").unique(), // 이메일 (선택, unique - null은 여러 개 가능)
-	password: text("password"), // bcrypt hashed (nullable for OAuth users)
-	name: text("name").notNull(),
-	role: userRoleEnum("role").default("user").notNull(),
-	rating: integer("rating").default(0),
-	playgroundQuota: integer("playground_quota").notNull().default(3), // Playground 최대 세션 수
-	workshopQuota: integer("workshop_quota").notNull().default(5), // Workshop (창작마당) 최대 문제 수
-	contestId: integer("contest_id"), // 대회 계정이 묶인 contest. NULL이면 일반 계정.
-	isActive: boolean("is_active").default(true), // Account active status
-	mustChangePassword: boolean("must_change_password").notNull().default(false),
-	defaultSubmissionVisibility: submissionVisibilityEnum("default_submission_visibility")
-		.default("public")
-		.notNull(),
-	bio: text("bio"),
-	avatarUrl: text("avatar_url"),
-	authId: text("auth_id").unique(), // OAuth provider unique ID (e.g., Google ID)
-	authProvider: text("auth_provider"), // OAuth provider name (e.g., 'google', 'github')
-	mainExternalSite: externalSiteEnum("main_external_site"),
-	createdAt: timestamp("created_at").defaultNow().notNull(),
-	updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+export const users = pgTable(
+	"users",
+	{
+		id: serial("id").primaryKey(),
+		username: text("username").notNull().unique(), // 로그인용 아이디
+		email: text("email").unique(), // 이메일 (선택, unique - null은 여러 개 가능)
+		password: text("password"), // bcrypt hashed (nullable for OAuth users)
+		name: text("name").notNull(),
+		role: userRoleEnum("role").default("user").notNull(),
+		rating: integer("rating").default(0),
+		playgroundQuota: integer("playground_quota").notNull().default(3), // Playground 최대 세션 수
+		workshopQuota: integer("workshop_quota").notNull().default(5), // Workshop (창작마당) 최대 문제 수
+		contestId: integer("contest_id"), // 대회 계정이 묶인 contest. NULL이면 일반 계정.
+		isActive: boolean("is_active").default(true), // Account active status
+		mustChangePassword: boolean("must_change_password").notNull().default(false),
+		defaultSubmissionVisibility: submissionVisibilityEnum("default_submission_visibility")
+			.default("public")
+			.notNull(),
+		bio: text("bio"),
+		avatarUrl: text("avatar_url"),
+		authId: text("auth_id").unique(), // OAuth provider unique ID (e.g., Google ID)
+		authProvider: text("auth_provider"), // OAuth provider name (e.g., 'google', 'github')
+		mainExternalSite: externalSiteEnum("main_external_site"),
+		/** solved.ac 파트너 연동용 계정 식별자 (대소문자 무시 unique). */
+		solvedacAccountId: text("solvedac_account_id"),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		updatedAt: timestamp("updated_at").defaultNow().notNull(),
+	},
+	(t) => ({
+		solvedacAccountIdUniq: uniqueIndex("users_solvedac_account_id_lower_uniq").on(
+			sql`lower(${t.solvedacAccountId})`
+		),
+	})
+);
 
 // Site settings table (singleton)
 export const siteSettings = pgTable("site_settings", {
@@ -284,6 +308,7 @@ export const algorithmTags = pgTable(
 		slug: text("slug").notNull(),
 		name: text("name").notNull(),
 		description: text("description"),
+		solvedacKey: text("solvedac_key"),
 		createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
 		updatedBy: integer("updated_by").references(() => users.id, { onDelete: "set null" }),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -292,6 +317,7 @@ export const algorithmTags = pgTable(
 	(t) => ({
 		parentIdx: index("algorithm_tags_parent_idx").on(t.parentId),
 		slugIdx: uniqueIndex("algorithm_tags_slug_idx").on(t.slug),
+		solvedacKeyIdx: uniqueIndex("algorithm_tags_solvedac_key_idx").on(t.solvedacKey),
 		nameTrgmIdx: index("algorithm_tags_name_trgm_idx").using("gin", sql`${t.name} gin_trgm_ops`),
 		slugTrgmIdx: index("algorithm_tags_slug_trgm_idx").using("gin", sql`${t.slug} gin_trgm_ops`),
 		descriptionTrgmIdx: index("algorithm_tags_description_trgm_idx").using(
@@ -1189,6 +1215,64 @@ export const rejudgeBatchItems = pgTable(
 );
 
 // Type exports for insert/select
+// solved.ac 파트너 연동: 연동 문제
+export const solvedacProblems = pgTable(
+	"solvedac_problems",
+	{
+		problemId: integer("problem_id")
+			.primaryKey()
+			.references(() => problems.id, { onDelete: "cascade" }),
+		state: solvedacProblemStateEnum("state").notNull().default("active"),
+		linkedBy: integer("linked_by").references(() => users.id, { onDelete: "set null" }),
+		linkedAt: timestamp("linked_at").defaultNow().notNull(),
+		sentHash: text("sent_hash"),
+		solvedacProblemId: integer("solvedac_problem_id"),
+		level: integer("level"),
+		tagKeys: text("tag_keys").array().notNull().default(sql`'{}'::text[]`),
+		refusedCode: text("refused_code"),
+		updatedAt: timestamp("updated_at").defaultNow().notNull(),
+	},
+	(t) => ({
+		stateIdx: index("solvedac_problems_state_idx").on(t.state),
+	})
+);
+
+// solved.ac 파트너 연동: 사용자 계정 연결
+export const solvedacLinks = pgTable("solvedac_links", {
+	userId: integer("user_id")
+		.primaryKey()
+		.references(() => users.id, { onDelete: "cascade" }),
+	handle: text("handle").notNull(),
+	tier: integer("tier").notNull().default(0),
+	rating: integer("rating").notNull().default(0),
+	linkedAt: timestamp("linked_at").defaultNow().notNull(),
+	updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// solved.ac 전송 아웃박스
+export const solvedacOutbox = pgTable(
+	"solvedac_outbox",
+	{
+		id: serial("id").primaryKey(),
+		kind: solvedacOutboxKindEnum("kind").notNull(),
+		dedupKey: text("dedup_key").notNull(),
+		payload: jsonb("payload").notNull(),
+		attempts: integer("attempts").notNull().default(0),
+		nextAttemptAt: timestamp("next_attempt_at").defaultNow().notNull(),
+		lastError: text("last_error"),
+		failedPermanently: boolean("failed_permanently").notNull().default(false),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+	},
+	(t) => ({
+		kindDedupUniq: uniqueIndex("solvedac_outbox_kind_dedup_uniq").on(t.kind, t.dedupKey),
+		pendingIdx: index("solvedac_outbox_pending_idx").on(t.failedPermanently, t.nextAttemptAt),
+	})
+);
+
+export type SolvedacProblemState = (typeof solvedacProblemStateEnum.enumValues)[number];
+export type SolvedacOutboxKind = (typeof solvedacOutboxKindEnum.enumValues)[number];
+export type SolvedacProblemRow = typeof solvedacProblems.$inferSelect;
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Problem = typeof problems.$inferSelect;
