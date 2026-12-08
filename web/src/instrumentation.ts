@@ -10,6 +10,9 @@ export async function register() {
 		const { startJudgeReconciler, stopJudgeReconciler } = await import("@/lib/judge-reconciler");
 		startJudgeReconciler();
 
+		const { startSolvedacWorker, stopSolvedacWorker } = await import("@/lib/solvedac/worker");
+		startSolvedacWorker();
+
 		const { ensureLanguageInstallSubscriberStarted } = await import(
 			"@/lib/languages/install-pubsub"
 		);
@@ -33,6 +36,7 @@ export async function register() {
 		const shutdown = async () => {
 			console.log("Shutting down Redis subscriber...");
 			stopJudgeReconciler();
+			stopSolvedacWorker();
 			const { stopRedisSubscriber } = await import("@/lib/redis-subscriber");
 			await stopRedisSubscriber();
 			console.log("Redis subscriber stopped");
