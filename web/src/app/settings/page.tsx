@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getMyWithdrawalBlockersAction } from "@/actions/account";
 import { getMainExternalSite, getUserByUsername, getUserHandles } from "@/actions/profile";
 import { getMySolvedacLinkAction } from "@/actions/solvedac";
 import { auth } from "@/auth";
@@ -11,6 +12,7 @@ import { ConnectedHandlesForm } from "./connected-handles-form";
 import { ProfileForm } from "./profile-form";
 import { SolvedacLinkRow } from "./solvedac-link-row";
 import { VisibilityForm } from "./visibility-form";
+import { WithdrawalSection } from "./withdrawal-section";
 
 export const metadata = { title: "설정 — AOJ" };
 
@@ -25,10 +27,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 	const user = await getUserByUsername(username);
 	if (!user) redirect("/login");
 
-	const [handles, mainExternalSite, solvedac] = await Promise.all([
+	const [handles, mainExternalSite, solvedac, withdrawalBlockers] = await Promise.all([
 		getUserHandles(user.id),
 		getMainExternalSite(user.id),
 		getMySolvedacLinkAction(),
+		getMyWithdrawalBlockersAction(),
 	]);
 	// 대회 전용 계정과 가장 중에는 연동할 수 없으므로 행을 숨긴다.
 	const showSolvedac =
@@ -78,6 +81,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 					<Link href="/settings/devices">
 						<Button variant="outline">관리</Button>
 					</Link>
+				</CardContent>
+			</Card>
+			<Card>
+				<CardHeader>
+					<CardTitle>회원 탈퇴</CardTitle>
+				</CardHeader>
+				<CardContent>
+					<WithdrawalSection blockers={withdrawalBlockers} />
 				</CardContent>
 			</Card>
 		</PageShell>
