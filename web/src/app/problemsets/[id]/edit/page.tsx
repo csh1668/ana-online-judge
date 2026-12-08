@@ -54,6 +54,8 @@ export default async function EditProblemSetPage({ params }: { params: Promise<{
 			useFullJudge: it.problem.useFullJudge,
 			isPublic: it.problem.isPublic,
 			tier: it.problem.tier,
+			solvedacLinked: it.problem.solvedacLinked,
+			solvedacUnrated: it.problem.solvedacUnrated,
 		})),
 	};
 

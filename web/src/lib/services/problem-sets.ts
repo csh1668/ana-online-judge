@@ -9,6 +9,7 @@ import {
 	PROBLEM_SET_TITLE_MAX,
 } from "@/lib/problem-set-constants";
 import { userSolvedProblemFilterSql, userSolvedProblemSql } from "@/lib/services/solved-clause";
+import { solvedacLinkedSelect, solvedacUnratedSelect } from "@/lib/services/solvedac-problems";
 
 export {
 	PROBLEM_SET_DESCRIPTION_MAX,
@@ -514,6 +515,8 @@ export interface ProblemSetItemRow {
 		useFullJudge: boolean;
 		isPublic: boolean;
 		tier: number;
+		solvedacLinked: boolean;
+		solvedacUnrated: boolean;
 	};
 	order: number;
 	solvedByViewer: boolean;
@@ -562,6 +565,8 @@ export async function getProblemSet(
 			useFullJudge: problems.useFullJudge,
 			isPublic: problems.isPublic,
 			tier: problems.tier,
+			solvedacLinked: solvedacLinkedSelect(),
+			solvedacUnrated: solvedacUnratedSelect(),
 			solvedByViewer: solvedExpr,
 		})
 		.from(problemSetItems)
@@ -597,6 +602,8 @@ export async function getProblemSet(
 				useFullJudge: r.useFullJudge,
 				isPublic: r.isPublic,
 				tier: r.tier,
+				solvedacLinked: r.solvedacLinked,
+				solvedacUnrated: r.solvedacUnrated,
 			},
 			solvedByViewer: !!r.solvedByViewer,
 		})),

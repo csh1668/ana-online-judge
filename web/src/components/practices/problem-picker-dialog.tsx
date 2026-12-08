@@ -39,6 +39,8 @@ interface PickerProblem {
 	useFullJudge?: boolean;
 	isPublic: boolean;
 	tier: number;
+	solvedacLinked?: boolean;
+	solvedacUnrated?: boolean;
 }
 
 interface Props {
@@ -235,6 +237,8 @@ export function ProblemPickerDialog({
 														useFullJudge={p.useFullJudge}
 														isPublic={p.isPublic}
 														tier={p.tier}
+														solvedacLinked={p.solvedacLinked}
+														solvedacUnrated={p.solvedacUnrated}
 													/>
 													{isExcluded && (
 														<span className="text-xs text-muted-foreground">(이미 추가됨)</span>
