@@ -66,28 +66,12 @@ export function ProfileHeader({
 								}}
 							/>
 						</h1>
-						<div className="flex items-center gap-2">
-							{user.solvedacHandle !== null ? (
-								<>
-									{user.solvedacTier !== null && (
-										<TierBadge tier={user.solvedacTier} kind="user" size="md" />
-									)}
-									<a
-										href={`https://solved.ac/profile/${user.solvedacHandle}`}
-										target="_blank"
-										rel="noopener noreferrer"
-										className="text-sm text-muted-foreground hover:underline"
-									>
-										solved.ac {user.solvedacHandle}
-									</a>
-								</>
-							) : (
-								<>
-									<TierBadge tier={ratingToUserTier(user.rating ?? 0)} kind="user" size="md" />
-									<span className="text-sm text-muted-foreground">Rating {user.rating ?? 0}</span>
-								</>
-							)}
-						</div>
+						{user.solvedacHandle === null && (
+							<div className="flex items-center gap-2">
+								<TierBadge tier={ratingToUserTier(user.rating ?? 0)} kind="user" size="md" />
+								<span className="text-sm text-muted-foreground">Rating {user.rating ?? 0}</span>
+							</div>
+						)}
 						{isOwner && (
 							<Button size="sm" variant="ghost" asChild>
 								<Link href="/settings" aria-label="설정">
@@ -99,7 +83,14 @@ export function ProfileHeader({
 					{user.bio && <p className="text-muted-foreground">{user.bio}</p>}
 					<p className="text-sm text-muted-foreground">{joinDate} 가입</p>
 
-					<ConnectedHandlesCard handles={handles} />
+					<ConnectedHandlesCard
+						handles={handles}
+						solvedac={
+							user.solvedacHandle === null
+								? null
+								: { handle: user.solvedacHandle, tier: user.solvedacTier }
+						}
+					/>
 
 					<div className="flex gap-6 pt-2">
 						<div className="text-center">
