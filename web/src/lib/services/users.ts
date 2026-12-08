@@ -8,7 +8,12 @@ import {
 	workshopProblems,
 } from "@/db/schema";
 import { generateTempPassword } from "@/lib/auth-utils";
-import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
+import {
+	userDisplayAojRating,
+	userDisplayHandle,
+	userDisplayJoin,
+	userDisplaySolvedacJoin,
+} from "@/lib/db/user-display";
 import { col, tbl } from "@/lib/db-helpers";
 import { enqueueAccountRemoval } from "@/lib/services/solvedac-accounts";
 import { deleteOutbox } from "@/lib/services/solvedac-outbox";
@@ -227,7 +232,9 @@ export async function searchUsers(query: string, limit: number = 20) {
 			name: users.name,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			aojRating: userDisplayAojRating,
 			solvedacTier: userDisplaySolvedacJoin.table.tier,
+			solvedacRating: userDisplaySolvedacJoin.table.rating,
 		})
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
@@ -250,7 +257,9 @@ export async function getUserByUsername(username: string) {
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
 			solvedacHandle: userDisplaySolvedacJoin.table.handle,
+			aojRating: userDisplayAojRating,
 			solvedacTier: userDisplaySolvedacJoin.table.tier,
+			solvedacRating: userDisplaySolvedacJoin.table.rating,
 		})
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)

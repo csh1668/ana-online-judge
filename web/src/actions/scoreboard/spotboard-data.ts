@@ -11,7 +11,12 @@ import {
 	users,
 } from "@/db/schema";
 import { getSessionInfo } from "@/lib/auth-utils";
-import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
+import {
+	userDisplayAojRating,
+	userDisplayHandle,
+	userDisplayJoin,
+	userDisplaySolvedacJoin,
+} from "@/lib/db/user-display";
 import { isContestOperator } from "@/lib/services/contest-operators";
 import type {
 	SpotboardConfig,
@@ -105,7 +110,9 @@ export async function getSpotboardData(
 			name: users.name,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			aojRating: userDisplayAojRating,
 			solvedacTier: userDisplaySolvedacJoin.table.tier,
+			solvedacRating: userDisplaySolvedacJoin.table.rating,
 		})
 		.from(contestParticipants)
 		.innerJoin(users, eq(contestParticipants.userId, users.id))
@@ -119,7 +126,9 @@ export async function getSpotboardData(
 		username: p.username,
 		mainExternalSite: p.mainExternalSite,
 		mainExternalRating: p.mainExternalRating,
+		aojRating: p.aojRating,
 		solvedacTier: p.solvedacTier,
+		solvedacRating: p.solvedacRating,
 		group: p.username,
 	}));
 

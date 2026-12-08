@@ -1,3 +1,4 @@
+import { SolvedacDot } from "@/components/tier/solvedac-dot";
 import { TierBadge } from "@/components/tier/tier-badge";
 
 interface ProblemTierBadgeProps {
@@ -15,10 +16,7 @@ export function ProblemTierBadge({ tier, solvedacLinked, size }: ProblemTierBadg
 			title="solved.ac 연동 문제 · 난이도는 solved.ac 기준"
 		>
 			<TierBadge tier={tier} kind="problem" size={size} showTooltip={false} />
-			<span
-				aria-hidden="true"
-				className="absolute right-[-2.5px] bottom-[-1px] size-[5px] rounded-full bg-solvedac ring-[1.5px] ring-background"
-			/>
+			<SolvedacDot />
 		</span>
 	);
 }

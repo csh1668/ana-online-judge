@@ -1,4 +1,4 @@
-import { aliasedTable, and, eq } from "drizzle-orm";
+import { aliasedTable, and, eq, sql } from "drizzle-orm";
 import { solvedacLinks, userExternalHandles, users } from "@/db/schema";
 
 /**
@@ -20,3 +20,8 @@ export const userDisplaySolvedacJoin = {
 	table: solvedacLinks,
 	on: eq(solvedacLinks.userId, users.id),
 };
+
+/** AOJ 레이팅. 대회 전용 계정은 NULL이라 티어 아이콘이 표시되지 않는다. */
+export const userDisplayAojRating = sql<
+	number | null
+>`CASE WHEN ${users.contestId} IS NULL THEN COALESCE(${users.rating}, 0) END`;

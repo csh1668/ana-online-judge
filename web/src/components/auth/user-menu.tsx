@@ -72,7 +72,9 @@ export function UserMenu() {
 									username: currentUser.username,
 									mainExternalSite: currentUser.mainExternalSite,
 									mainExternalRating: currentUser.mainExternalRating,
+									aojRating: null,
 									solvedacTier: null,
+									solvedacRating: null,
 								}}
 							/>
 						</p>

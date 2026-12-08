@@ -16,6 +16,7 @@ type ConnectedHandle = {
 type SolvedacHandle = {
 	handle: string;
 	tier: number | null;
+	rating: number | null;
 };
 
 export function ConnectedHandlesCard({
@@ -44,7 +45,9 @@ export function ConnectedHandlesCard({
 									username: solvedac.handle,
 									mainExternalSite: null,
 									mainExternalRating: null,
+									aojRating: null,
 									solvedacTier: solvedac.tier,
+									solvedacRating: solvedac.rating,
 								}}
 							/>
 						</a>
@@ -65,7 +68,9 @@ export function ConnectedHandlesCard({
 									username: h.handle,
 									mainExternalSite: h.provider,
 									mainExternalRating: h.rating,
+									aojRating: null,
 									solvedacTier: null,
+									solvedacRating: null,
 								}}
 							/>
 						</a>

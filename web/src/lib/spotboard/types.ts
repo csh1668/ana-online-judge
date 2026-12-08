@@ -20,7 +20,9 @@ export interface SpotboardTeam {
 	username: string;
 	mainExternalSite: "codeforces" | "atcoder" | null;
 	mainExternalRating: number | null;
+	aojRating: number | null;
 	solvedacTier: number | null;
+	solvedacRating: number | null;
 	group?: string;
 }
 

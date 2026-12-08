@@ -11,7 +11,12 @@ import {
 	type Verdict,
 } from "@/db/schema";
 import { validateContestSubmission } from "@/lib/contest-validation";
-import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
+import {
+	userDisplayAojRating,
+	userDisplayHandle,
+	userDisplayJoin,
+	userDisplaySolvedacJoin,
+} from "@/lib/db/user-display";
 import type { JudgePriority } from "@/lib/judge-priority";
 import { SYSTEM_JOB_PRIORITY } from "@/lib/judge-priority";
 import { pushStandardJudgeJob } from "@/lib/judge-queue";
@@ -218,7 +223,9 @@ export async function getSubmissions(options?: {
 				userUsername: users.username,
 				userMainExternalSite: users.mainExternalSite,
 				userMainExternalRating: userDisplayHandle.rating,
+				userAojRating: userDisplayAojRating,
 				userSolvedacTier: userDisplaySolvedacJoin.table.tier,
+				userSolvedacRating: userDisplaySolvedacJoin.table.rating,
 				language: submissions.language,
 				verdict: submissions.verdict,
 				executionTime: submissions.executionTime,
@@ -288,7 +295,9 @@ export async function getSubmissionById(id: number) {
 			userUsername: users.username,
 			userMainExternalSite: users.mainExternalSite,
 			userMainExternalRating: userDisplayHandle.rating,
+			userAojRating: userDisplayAojRating,
 			userSolvedacTier: userDisplaySolvedacJoin.table.tier,
+			userSolvedacRating: userDisplaySolvedacJoin.table.rating,
 			code: submissions.code,
 			language: submissions.language,
 			verdict: submissions.verdict,

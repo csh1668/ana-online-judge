@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getUserRanking } from "@/actions/ranking";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageShell } from "@/components/layout/page-shell";
-import { TierBadge } from "@/components/tier/tier-badge";
+import { UserTierBadge } from "@/components/tier/user-tier-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -63,9 +63,12 @@ export default async function RankingPage({
 													<AvatarImage src={item.avatarUrl ?? undefined} />
 													<AvatarFallback className="text-xs">{initials}</AvatarFallback>
 												</Avatar>
-												{item.solvedacTier !== null && (
-													<TierBadge tier={item.solvedacTier} kind="user" size="sm" />
-												)}
+												<UserTierBadge
+													aojRating={item.aojRating}
+													solvedacTier={item.solvedacTier}
+													solvedacRating={item.solvedacRating}
+													size="sm"
+												/>
 												<span className="font-medium truncate">{item.name}</span>
 												{/* <span className="text-sm text-muted-foreground truncate">
 													@{item.username}

@@ -2,14 +2,13 @@
 
 import { Settings } from "lucide-react";
 import Link from "next/link";
-import { TierBadge } from "@/components/tier/tier-badge";
+import { UserTierBadge } from "@/components/tier/user-tier-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserNameDisplay } from "@/components/user-name-display";
 import type { ExternalSite } from "@/db/schema";
 import type { UserStats } from "@/lib/services/user-stats";
-import { ratingToUserTier } from "@/lib/tier";
 import { ConnectedHandlesCard } from "./connected-handles";
 
 type ProfileUser = {
@@ -18,12 +17,13 @@ type ProfileUser = {
 	name: string;
 	bio: string | null;
 	avatarUrl: string | null;
-	rating: number | null;
+	aojRating: number | null;
 	createdAt: Date;
 	mainExternalSite: ExternalSite | null;
 	mainExternalRating: number | null;
 	solvedacHandle: string | null;
 	solvedacTier: number | null;
+	solvedacRating: number | null;
 };
 
 export function ProfileHeader({
@@ -55,6 +55,12 @@ export function ProfileHeader({
 
 				<div className="flex-1 min-w-0 space-y-3">
 					<div className="flex items-center gap-3">
+						<UserTierBadge
+							aojRating={user.aojRating}
+							solvedacTier={user.solvedacTier}
+							solvedacRating={user.solvedacRating}
+							size="md"
+						/>
 						<h1 className="text-2xl font-bold">
 							<UserNameDisplay
 								user={{
@@ -62,15 +68,20 @@ export function ProfileHeader({
 									username: user.username,
 									mainExternalSite: user.mainExternalSite,
 									mainExternalRating: user.mainExternalRating,
+									aojRating: null,
 									solvedacTier: null,
+									solvedacRating: null,
 								}}
 							/>
 						</h1>
-						{user.solvedacHandle === null && (
-							<div className="flex items-center gap-2">
-								<TierBadge tier={ratingToUserTier(user.rating ?? 0)} kind="user" size="md" />
-								<span className="text-sm text-muted-foreground">Rating {user.rating ?? 0}</span>
-							</div>
+						{user.solvedacHandle !== null ? (
+							<span className="text-sm text-muted-foreground">
+								solved.ac {user.solvedacRating ?? 0}
+							</span>
+						) : (
+							user.aojRating !== null && (
+								<span className="text-sm text-muted-foreground">AOJ {user.aojRating}</span>
+							)
 						)}
 						{isOwner && (
 							<Button size="sm" variant="ghost" asChild>
@@ -88,7 +99,11 @@ export function ProfileHeader({
 						solvedac={
 							user.solvedacHandle === null
 								? null
-								: { handle: user.solvedacHandle, tier: user.solvedacTier }
+								: {
+										handle: user.solvedacHandle,
+										tier: user.solvedacTier,
+										rating: user.solvedacRating,
+									}
 						}
 					/>
 
