@@ -194,6 +194,9 @@ export function PracticeForm() {
 										useFullJudge={p.useFullJudge}
 										isPublic={p.isPublic}
 										tier={p.tier}
+										solvedacLinked={p.solvedacLinked}
+										solvedacUnrated={p.solvedacUnrated}
+										problemId={p.id}
 									/>
 								</div>
 								<Button

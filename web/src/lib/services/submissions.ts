@@ -23,6 +23,7 @@ import { pushStandardJudgeJob } from "@/lib/judge-queue";
 import type { Language } from "@/lib/languages";
 import { getActiveLanguages } from "@/lib/services/languages";
 import { ANIGMA_SOLVED_THRESHOLD } from "@/lib/services/solved-clause";
+import { solvedacLinkedSelect, solvedacUnratedSelect } from "@/lib/services/solvedac-problems";
 import { getUserDefaultVisibility } from "@/lib/services/users";
 
 export async function submitCode(data: {
@@ -217,6 +218,8 @@ export async function getSubmissions(options?: {
 				problemIsPublic: problems.isPublic,
 				problemUseFullJudge: problems.useFullJudge,
 				problemTier: problems.tier,
+				problemSolvedacLinked: solvedacLinkedSelect(),
+				problemSolvedacUnrated: solvedacUnratedSelect(),
 				maxScore: problems.maxScore,
 				userId: submissions.userId,
 				userName: users.name,
@@ -288,6 +291,8 @@ export async function getSubmissionById(id: number) {
 			problemUseFullJudge: problems.useFullJudge,
 			problemShowCheckerOutput: problems.showCheckerOutput,
 			problemTier: problems.tier,
+			problemSolvedacLinked: solvedacLinkedSelect(),
+			problemSolvedacUnrated: solvedacUnratedSelect(),
 			maxScore: problems.maxScore,
 			hasSubtasks: problems.hasSubtasks,
 			userId: submissions.userId,

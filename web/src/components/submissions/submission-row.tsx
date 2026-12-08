@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import type { SubmissionListItem } from "@/actions/submissions";
 import { SubmissionStatus } from "@/app/submissions/[id]/submission-status";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
-import { TierBadge } from "@/components/tier/tier-badge";
+import { ProblemTierBadge } from "@/components/tier/problem-tier-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SortableHeader } from "@/components/ui/sortable-header";
@@ -91,7 +91,13 @@ export function SubmissionRow({
 			</TableCell>
 			<TableCell>
 				<div className="flex items-center gap-2 min-w-0">
-					<TierBadge tier={submission.problemTier ?? 0} kind="problem" size="sm" />
+					<ProblemTierBadge
+						tier={submission.problemTier ?? 0}
+						solvedacLinked={submission.problemSolvedacLinked}
+						solvedacUnrated={submission.problemSolvedacUnrated}
+						problemId={submission.problemId}
+						size="sm"
+					/>
 					<Link
 						href={
 							submission.contestId && submission.contestProblemLabel

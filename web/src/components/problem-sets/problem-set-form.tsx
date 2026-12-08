@@ -275,6 +275,9 @@ function SortableProblemRow({
 					useFullJudge={problem.useFullJudge}
 					isPublic={problem.isPublic}
 					tier={problem.tier}
+					solvedacLinked={problem.solvedacLinked}
+					solvedacUnrated={problem.solvedacUnrated}
+					problemId={problem.id}
 				/>
 			</div>
 			<Button
