@@ -6,10 +6,10 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import {
 	AVATAR_PREFIX,
-	avatarKeyFromUrl,
 	avatarObjectKey,
 	avatarUrlForKey,
 	avatarUserPrefix,
+	ownedAvatarKey,
 	selectOrphanAvatarKeys,
 } from "@/lib/avatar/keys";
 import { AVATAR_MAX_INPUT_BYTES, normalizeAvatar } from "@/lib/avatar/normalize";
@@ -78,7 +78,7 @@ export async function setUserAvatar(userId: number, input: Buffer): Promise<{ av
 		await deleteQuietly(key);
 		throw new AvatarError("사용자를 찾을 수 없습니다.");
 	}
-	await deleteQuietly(avatarKeyFromUrl(swapped.previous));
+	await deleteQuietly(ownedAvatarKey(userId, swapped.previous));
 	return { avatarUrl };
 }
 
@@ -86,7 +86,7 @@ export async function setUserAvatar(userId: number, input: Buffer): Promise<{ av
 export async function removeUserAvatar(userId: number): Promise<void> {
 	const swapped = await swapAvatarUrl(userId, null);
 	if (!swapped) throw new AvatarError("사용자를 찾을 수 없습니다.");
-	await deleteQuietly(avatarKeyFromUrl(swapped.previous));
+	await deleteQuietly(ownedAvatarKey(userId, swapped.previous));
 }
 
 /** 링크 붙여넣기 시절의 외부 URL을 가진 사용자(이전 대상). */
@@ -112,12 +112,17 @@ export async function gcAvatarObjects(opts?: { dryRun?: boolean; now?: number })
 		.select({ avatarUrl: users.avatarUrl })
 		.from(users)
 		.where(isNotNull(users.avatarUrl));
-	const { orphans, referenced } = selectOrphanAvatarKeys(
+	const { orphans, referenced, skipped } = selectOrphanAvatarKeys(
 		objects,
 		rows.map((r) => r.avatarUrl),
 		opts?.now ?? Date.now()
 	);
 
+	if (skipped) {
+		console.warn("[avatars] gc skipped: no avatar is referenced but objects exist", {
+			objects: objects.length,
+		});
+	}
 	let deleted = 0;
 	if (!opts?.dryRun) {
 		for (const key of orphans) {

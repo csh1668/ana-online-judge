@@ -43,7 +43,11 @@ function AvatarImage({ className, src, alt, ...props }: React.ComponentProps<"im
 			src={src}
 			alt={alt}
 			onError={() => setFailedSrc(src)}
-			className={cn("absolute inset-0 aspect-square size-full object-cover", className)}
+			// 투명한 사진 뒤로 이니셜이 비치지 않도록 불투명 배경을 깐다.
+			className={cn(
+				"absolute inset-0 aspect-square size-full object-cover bg-background",
+				className
+			)}
 			{...props}
 		/>
 	);

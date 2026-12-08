@@ -7,6 +7,7 @@ import {
 	users,
 	workshopProblems,
 } from "@/db/schema";
+import { type ProfileUpdate, pickProfileUpdate } from "@/lib/account/profile-update";
 import { generateTempPassword } from "@/lib/auth-utils";
 import {
 	userDisplayAojRating,
@@ -280,8 +281,10 @@ export async function getUserByUsername(username: string) {
 export async function updateUserProfile(
 	userId: number,
 	// 프로필 사진은 업로드로만 바꾼다(services/avatars.ts).
-	data: { name?: string; bio?: string | null }
+	input: ProfileUpdate
 ) {
+	// 서버 액션에서 온 값은 런타임 타입 검사가 없으므로 이름·자기소개만 골라 쓴다.
+	const data = pickProfileUpdate(input);
 	const [updated] = await db
 		.update(users)
 		.set({ ...data, updatedAt: new Date() })

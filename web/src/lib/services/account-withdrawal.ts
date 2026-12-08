@@ -96,9 +96,8 @@ export async function getWithdrawalBlockers(userId: number): Promise<WithdrawalB
 	});
 }
 
-/** 아바타 정리. 지금은 외부 URL만 저장하므로 값만 비운다. */
+/** 아바타 값을 비운다. 파일은 cleanupWithdrawnUserData의 avatar cleanup 단계가 지운다. */
 async function clearAvatar(tx: Tx, userId: number): Promise<void> {
-	// 아바타 파일 업로드가 생기면 여기서 MinIO 객체 삭제를 더한다.
 	await tx.update(users).set({ avatarUrl: null }).where(eq(users.id, userId));
 }
 

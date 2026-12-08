@@ -3,7 +3,7 @@
 import { ImageUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { removeMyAvatarAction, uploadMyAvatarAction } from "@/actions/avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -25,10 +25,25 @@ export function AvatarUploader({ name, avatarUrl: initialUrl, canEdit }: AvatarU
 	const { toast } = useToast();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [avatarUrl, setAvatarUrl] = useState(initialUrl);
+	// router.refresh()로 서버 값이 바뀌면 따라간다.
+	useEffect(() => setAvatarUrl(initialUrl), [initialUrl]);
 	const [isPending, startTransition] = useTransition();
 
 	const fail = (description: string) => {
 		toast({ title: "프로필 사진", description, variant: "destructive" });
+	};
+
+	/** 응답을 못 받으면(네트워크 끊김 등) 서버에서는 바뀌었을 수 있으니 현재 상태를 다시 불러온다. */
+	const run = (action: () => Promise<void>) => {
+		startTransition(async () => {
+			try {
+				await action();
+			} catch (error) {
+				console.error("avatar change error", error);
+				fail("사진을 올리지 못했습니다. 잠시 후 다시 시도해 주세요.");
+				router.refresh();
+			}
+		});
 	};
 
 	const applied = async (next: string | null, message: string) => {
@@ -48,7 +63,7 @@ export function AvatarUploader({ name, avatarUrl: initialUrl, canEdit }: AvatarU
 		}
 		const formData = new FormData();
 		formData.append("file", file);
-		startTransition(async () => {
+		run(async () => {
 			const result = await uploadMyAvatarAction(formData);
 			if (!result.success) {
 				fail(result.error);
@@ -59,7 +74,7 @@ export function AvatarUploader({ name, avatarUrl: initialUrl, canEdit }: AvatarU
 	};
 
 	const handleRemove = () => {
-		startTransition(async () => {
+		run(async () => {
 			const result = await removeMyAvatarAction();
 			if (!result.success) {
 				fail(result.error);
