@@ -65,19 +65,37 @@ export async function applyMappedTags(tx: Tx, problemId: number, tagKeys: string
 /** tag_keys에 key를 가진 active 문제들의 확정 태그를 다시 계산한다. 반영한 문제 수를 돌려준다. */
 export async function reapplyTagsForActiveProblems(key: string): Promise<number> {
 	const rows = await db
-		.select({ problemId: solvedacProblems.problemId, tagKeys: solvedacProblems.tagKeys })
+		.select({ problemId: solvedacProblems.problemId })
 		.from(solvedacProblems)
 		.where(
 			and(eq(solvedacProblems.state, "active"), sql`${key} = ANY(${solvedacProblems.tagKeys})`)
 		);
+	let applied = 0;
 	for (const r of rows) {
-		await db.transaction((tx) => applyMappedTags(tx, r.problemId, r.tagKeys));
+		await db.transaction(async (tx) => {
+			const [locked] = await tx
+				.select({ state: solvedacProblems.state, tagKeys: solvedacProblems.tagKeys })
+				.from(solvedacProblems)
+				.where(eq(solvedacProblems.problemId, r.problemId))
+				.for("update")
+				.limit(1);
+			if (!locked || locked.state !== "active") return;
+			await applyMappedTags(tx, r.problemId, locked.tagKeys);
+			applied++;
+		});
 	}
-	return rows.length;
+	return applied;
 }
 
 export async function mapSolvedacTagKey(key: string, tagId: number): Promise<void> {
 	await db.transaction(async (tx) => {
+		const [target] = await tx
+			.select({ id: algorithmTags.id })
+			.from(algorithmTags)
+			.where(eq(algorithmTags.id, tagId))
+			.for("update")
+			.limit(1);
+		if (!target) throw new Error("대상 태그를 찾을 수 없습니다.");
 		await tx
 			.update(algorithmTags)
 			.set({ solvedacKey: null })

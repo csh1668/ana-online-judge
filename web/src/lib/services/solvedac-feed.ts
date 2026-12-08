@@ -26,7 +26,10 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ProblemChange = Extract<ChangeItem, { type: "problem" }>;
 type AccountChange = Extract<ChangeItem, { type: "account" }>;
 
+const RUN_BUDGET_MS = 90_000;
+
 let lastRunAt = 0;
+let feedRunning = false;
 
 export async function requestFeedSync(): Promise<void> {
 	const redis = await getRedisClient();
@@ -34,6 +37,16 @@ export async function requestFeedSync(): Promise<void> {
 }
 
 export async function maybeRunFeedSync(): Promise<void> {
+	if (feedRunning) return;
+	feedRunning = true;
+	try {
+		await maybeRunFeedSyncInner();
+	} finally {
+		feedRunning = false;
+	}
+}
+
+async function maybeRunFeedSyncInner(): Promise<void> {
 	const redis = await getRedisClient();
 	const requested = (await redis.exists(FEED_REQUEST_KEY)) === 1;
 	if (!requested && Date.now() - lastRunAt < POLL_INTERVAL_MS) return;
@@ -43,7 +56,9 @@ export async function maybeRunFeedSync(): Promise<void> {
 		// 표시를 먼저 지워야 읽는 도중 도착한 새 요청이 사라지지 않는다.
 		await redis.del(FEED_REQUEST_KEY);
 		lastRunAt = Date.now();
-		await runFeedSync();
+		const r = await runFeedSync();
+		// 시간 예산으로 끊겼으면 바로 이어서 읽도록 표시를 다시 남긴다.
+		if (r.hasMore) await requestFeedSync();
 	} finally {
 		await releaseRedisLock(lock).catch(() => {});
 	}
@@ -59,17 +74,27 @@ async function readCursor(): Promise<number> {
 	return Number.isFinite(n) ? n : 0;
 }
 
-export async function runFeedSync(): Promise<{ applied: number; cursor: number }> {
+export async function runFeedSync(): Promise<{
+	applied: number;
+	cursor: number;
+	hasMore: boolean;
+}> {
+	const startedAt = Date.now();
 	let cursor = await readCursor();
 	let applied = 0;
 	for (;;) {
 		const page = await solvedacClient.getChanges(cursor, PAGE_LIMIT);
 		await applyChangesPage(page.changes, page.cursor);
 		applied += page.changes.length;
+		const stuck = page.hasMore && page.cursor <= cursor;
 		cursor = page.cursor;
-		if (!page.hasMore) break;
+		if (!page.hasMore) return { applied, cursor, hasMore: false };
+		if (stuck) {
+			console.error("[solvedac] feed cursor did not advance; stopping at", cursor);
+			return { applied, cursor, hasMore: false };
+		}
+		if (Date.now() - startedAt >= RUN_BUDGET_MS) return { applied, cursor, hasMore: true };
 	}
-	return { applied, cursor };
 }
 
 export async function applyChangesPage(changes: ChangeItem[], nextCursor: number): Promise<void> {
@@ -91,7 +116,13 @@ export async function applyChangesPage(changes: ChangeItem[], nextCursor: number
 				set: { value: String(nextCursor), updatedAt: new Date() },
 			});
 	});
-	for (const problemId of new Set(tierChanged)) await enqueueSolverRatings(problemId);
+	for (const problemId of new Set(tierChanged)) {
+		try {
+			await enqueueSolverRatings(problemId);
+		} catch (e) {
+			console.error("[solvedac] rating enqueue failed for problem", problemId, e);
+		}
+	}
 }
 
 async function enqueueSolverRatings(problemId: number): Promise<void> {
