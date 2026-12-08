@@ -22,6 +22,8 @@ export async function computeCurrentStanding(
 	const accountId = await ensureSolvedacAccountId(userId);
 	if (!accountId) return null;
 
+	// 제출을 읽기 전에 정해야, 나중 시각의 계산이 항상 더 최신 제출을 본다.
+	const asOf = new Date().toISOString();
 	const rows = await db
 		.select({
 			score: submissions.score,
@@ -39,7 +41,7 @@ export async function computeCurrentStanding(
 		accountId,
 		problemId: String(problemId),
 		...computeStanding(rows, link.maxScore),
-		asOf: new Date().toISOString(),
+		asOf,
 	};
 }
 

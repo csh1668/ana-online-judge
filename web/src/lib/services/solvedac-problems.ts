@@ -146,6 +146,8 @@ export async function unlinkProblems(problemIds: number[]): Promise<{ unlinked: 
 	const unlinked = rows.map((r) => r.problemId);
 	for (const problemId of unlinked) {
 		await deleteOutbox("problem_upsert", `problem:${problemId}`);
+		// 보내지 않은 기록은 PROBLEM_NOT_FOUND로만 끝난다. 다시 연동하면 전부 새로 넣는다.
+		await deleteOutbox("standing", `standing:%:${problemId}`);
 		await enqueueProblemRemove(problemId);
 	}
 	for (const problemId of unlinked) {

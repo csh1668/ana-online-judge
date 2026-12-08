@@ -24,6 +24,11 @@ export async function enqueueOutbox(
 				lastError: null,
 				failedPermanently: false,
 			},
+			// 기록은 동시에 계산될 수 있으므로 더 나중 시각(asOf)의 계산이 이미 있으면 덮어쓰지 않는다.
+			setWhere:
+				kind === "standing"
+					? sql`(${solvedacOutbox.payload}->>'asOf') <= (excluded.payload->>'asOf')`
+					: undefined,
 		});
 }
 

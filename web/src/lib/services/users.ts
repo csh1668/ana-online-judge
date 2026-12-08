@@ -201,8 +201,9 @@ export async function deleteUser(userId: number, currentUserId: number) {
 
 	if (target?.solvedacAccountId) {
 		try {
-			await deleteOutbox("standing", `standing:${userId}:%`);
+			// 삭제 표시를 먼저 남겨 이 accountId가 재배정되지 않게 하고, 남은 기록은 그다음 지운다.
 			await enqueueAccountRemoval(target.solvedacAccountId, userId);
+			await deleteOutbox("standing", `standing:${userId}:%`);
 		} catch (err) {
 			console.error("[solvedac] account removal enqueue failed", { userId, err });
 		}

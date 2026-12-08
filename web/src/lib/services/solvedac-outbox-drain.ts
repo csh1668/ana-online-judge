@@ -14,12 +14,15 @@ const TIME_BUDGET_MS = 20_000;
 const RATE_LIMIT_FLOOR = 20;
 const DEFAULT_RATE_LIMIT_PAUSE_MS = 60_000;
 const FORBIDDEN_PAUSE_MS = 10 * 60_000;
+/** 계정 삭제를 기록보다 먼저 보내, 삭제된 사용자의 기록이 계정 삭제 뒤에 도착하지 않게 한다. */
 const KIND_ORDER: SolvedacOutboxKind[] = [
 	"problem_upsert",
 	"problem_remove",
-	"standing",
 	"account_remove",
+	"standing",
 ];
+/** 기록 거절(PROBLEM_NOT_FOUND 등)을 이만큼 재시도한 뒤에는 실패로 돌려 관리자 화면에 보인다. */
+const STANDING_RETRY_CAP = 10;
 
 interface DrainCtx {
 	deadline: number;
@@ -75,11 +78,22 @@ function decideRemove(_row: Row, r: Result): Outcome {
 	return ok || errCode(r) === "PROBLEM_NOT_FOUND" ? { t: "delete" } : backoff(r);
 }
 
-function decideStanding(_row: Row, r: Result): Outcome {
+function decideStanding(row: Row, r: Result): Outcome {
 	if (r.status === "accepted" || r.status === "unchanged") return { t: "delete" };
 	const code = errCode(r);
-	if (code === "PROBLEM_NOT_FOUND" || code === "ACCOUNT_BEING_REMOVED") return backoff(r);
+	if (code === "PROBLEM_NOT_FOUND" || code === "ACCOUNT_BEING_REMOVED") {
+		return row.attempts + 1 >= STANDING_RETRY_CAP ? { t: "fail", code } : backoff(r);
+	}
 	return { t: "fail", code };
+}
+
+/** 계정 삭제는 accepted(곧 반영)·unchanged면 끝난 것이다. 없는 계정이나 이미 삭제 중인 계정도 끝난 것으로 본다. */
+function decideAccountRemove(_row: Row, r: Result): Outcome {
+	if (r.status === "accepted" || r.status === "unchanged") return { t: "delete" };
+	const code = errCode(r);
+	return code === "ACCOUNT_NOT_FOUND" || code === "ACCOUNT_BEING_REMOVED"
+		? { t: "delete" }
+		: backoff(r);
 }
 
 const HANDLERS: Record<SolvedacOutboxKind, Handler> = {
@@ -105,7 +119,7 @@ const HANDLERS: Record<SolvedacOutboxKind, Handler> = {
 		send: (rows) => solvedacClient.removeAccounts(rows.map((r) => r.payload as string)),
 		rowKey: (row) => row.payload as string,
 		resultKey: (r) => r.accountId ?? "",
-		decide: decideRemove,
+		decide: decideAccountRemove,
 	},
 };
 
@@ -226,6 +240,17 @@ async function sendBatch(handler: Handler, rows: Row[], ctx: DrainCtx): Promise<
 	}
 }
 
+/** 삭제 대기 중인 계정의 기록은 삭제된 사용자의 것이므로 보내지 않고 지운다. */
+async function dropStandingsOfRemovedAccounts(): Promise<void> {
+	await db.execute(sql`
+		DELETE FROM ${solvedacOutbox} s
+		WHERE s.kind = 'standing' AND EXISTS (
+			SELECT 1 FROM ${solvedacOutbox} a
+			WHERE a.kind = 'account_remove'
+				AND lower(a.payload #>> '{}') = lower(s.payload->>'accountId')
+		)`);
+}
+
 function dueRows(kind: SolvedacOutboxKind): Promise<Row[]> {
 	return db
 		.select()
@@ -251,6 +276,7 @@ export async function drainOutboxOnce(
 	let sent = 0;
 	for (const kind of KIND_ORDER) {
 		if (ctx.stopped || Date.now() >= ctx.deadline) break;
+		if (kind === "standing") await dropStandingsOfRemovedAccounts();
 		const rows = await dueRows(kind);
 		if (rows.length === 0) continue;
 		const r = await sendBatch(HANDLERS[kind], rows, ctx);
