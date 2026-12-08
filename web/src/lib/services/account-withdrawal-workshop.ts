@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, count, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	playgroundSessions,
@@ -81,23 +81,35 @@ async function leaveWorkshopGroups(userId: number): Promise<void> {
 	}
 }
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** 본인 외 멤버 중 후계자. 기존 owner가 있으면 그 사람을, 없으면 가장 먼저 합류한 멤버를 고른다. */
+async function pickSuccessor(tx: Tx, problemId: number, userId: number) {
+	const [successor] = await tx
+		.select({ userId: workshopProblemMembers.userId, role: workshopProblemMembers.role })
+		.from(workshopProblemMembers)
+		.where(
+			and(
+				eq(workshopProblemMembers.workshopProblemId, problemId),
+				ne(workshopProblemMembers.userId, userId)
+			)
+		)
+		.orderBy(
+			desc(sql`${workshopProblemMembers.role} = 'owner'`),
+			asc(workshopProblemMembers.createdAt),
+			asc(workshopProblemMembers.id)
+		)
+		.limit(1);
+	return successor;
+}
+
 /**
- * 다른 멤버가 있는 개인 문제에서 빠진다. 본인이 owner면 가장 먼저 합류한 다른 멤버에게
- * owner와 created_by를 넘긴다. 다른 멤버가 없으면 아무것도 하지 않고 false를 반환한다.
+ * 다른 멤버가 있는 개인 문제에서 빠진다. 본인이 owner면 후계자(`pickSuccessor`)에게 owner와
+ * created_by를 넘긴다. 다른 멤버가 없으면 아무것도 하지 않고 false를 반환한다.
  */
 async function handOverPersonalProblem(problemId: number, userId: number): Promise<boolean> {
 	return db.transaction(async (tx) => {
-		const [successor] = await tx
-			.select({ userId: workshopProblemMembers.userId })
-			.from(workshopProblemMembers)
-			.where(
-				and(
-					eq(workshopProblemMembers.workshopProblemId, problemId),
-					ne(workshopProblemMembers.userId, userId)
-				)
-			)
-			.orderBy(asc(workshopProblemMembers.createdAt), asc(workshopProblemMembers.id))
-			.limit(1);
+		const successor = await pickSuccessor(tx, problemId, userId);
 		if (!successor) return false;
 
 		const selfMembership = and(
@@ -111,15 +123,17 @@ async function handOverPersonalProblem(problemId: number, userId: number): Promi
 			.limit(1);
 
 		if (self?.role === "owner") {
-			await tx
-				.update(workshopProblemMembers)
-				.set({ role: "owner" })
-				.where(
-					and(
-						eq(workshopProblemMembers.workshopProblemId, problemId),
-						eq(workshopProblemMembers.userId, successor.userId)
-					)
-				);
+			if (successor.role !== "owner") {
+				await tx
+					.update(workshopProblemMembers)
+					.set({ role: "owner" })
+					.where(
+						and(
+							eq(workshopProblemMembers.workshopProblemId, problemId),
+							eq(workshopProblemMembers.userId, successor.userId)
+						)
+					);
+			}
 			await tx
 				.update(workshopProblems)
 				.set({ createdBy: successor.userId, updatedAt: new Date() })
@@ -129,6 +143,16 @@ async function handOverPersonalProblem(problemId: number, userId: number): Promi
 		await tx.delete(workshopProblemMembers).where(selfMembership);
 		return true;
 	});
+}
+
+/**
+ * 혼자 쓰던 개인 문제를 MinIO 파일까지 지운다. deleteWorkshopProblem은 MinIO 실패를 삼키고
+ * 행을 지우므로, 먼저 직접 지워 실패 시 throw → 행이 남아 재실행 때 다시 시도되게 한다.
+ */
+async function deleteSoloPersonalProblem(problemId: number, userId: number): Promise<void> {
+	await deleteAllWithPrefix(`workshop/${problemId}/`);
+	await deleteAllWithPrefix(`images/workshopProblems/${problemId}/`);
+	await deleteWorkshopProblem(problemId, userId, true);
 }
 
 async function cleanupPersonalProblems(userId: number): Promise<void> {
@@ -144,8 +168,7 @@ async function cleanupPersonalProblems(userId: number): Promise<void> {
 			{ userId, problemId },
 			async () => {
 				const handedOver = await handOverPersonalProblem(problemId, userId);
-				// 혼자 쓰던 문제는 MinIO(workshop/{id}/, images/workshopProblems/{id}/)까지 통째로 지운다.
-				if (!handedOver) await deleteWorkshopProblem(problemId, userId, true);
+				if (!handedOver) await deleteSoloPersonalProblem(problemId, userId);
 			}
 		);
 	}

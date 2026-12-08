@@ -182,5 +182,10 @@ export async function withdrawUser(userId: number): Promise<void> {
 	if (user.deletedAt) throw new Error(ALREADY_WITHDRAWN);
 
 	await anonymizeUser(userId);
-	await cleanupWithdrawnUserData(userId);
+	// 익명화가 커밋되면 탈퇴는 성립한다. 정리 실패는 기록만 하고 호출자에게 알리지 않는다.
+	try {
+		await cleanupWithdrawnUserData(userId);
+	} catch (err) {
+		console.error("[withdrawal] cleanup failed", { userId, err });
+	}
 }
