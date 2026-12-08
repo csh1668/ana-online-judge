@@ -1,0 +1,138 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { problems, siteSettings, solvedacProblems } from "@/db/schema";
+import { enqueue } from "@/lib/queue/rating-queue";
+import { getRedisClient } from "@/lib/redis";
+import { acquireRedisLock, releaseRedisLock } from "@/lib/redis-lock";
+import { solvedacClient } from "@/lib/solvedac/client";
+import type { ChangeItem } from "@/lib/solvedac/types";
+import {
+	deleteSolvedacLink,
+	findUserIdByAccountId,
+	upsertSolvedacLinkFromFeed,
+} from "./solvedac-accounts";
+import { applyMappedTags } from "./solvedac-tags";
+import { getProblemSolvers } from "./user-rating";
+
+export const FEED_CURSOR_KEY = "solvedac.changes_cursor";
+export const FEED_REQUEST_KEY = "solvedac:feed_requested";
+const FEED_LOCK_KEY = "solvedac:feed";
+const FEED_LOCK_TTL_SEC = 120;
+const POLL_INTERVAL_MS = 5 * 60 * 1000;
+const PAGE_LIMIT = 1000;
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type ProblemChange = Extract<ChangeItem, { type: "problem" }>;
+type AccountChange = Extract<ChangeItem, { type: "account" }>;
+
+let lastRunAt = 0;
+
+export async function requestFeedSync(): Promise<void> {
+	const redis = await getRedisClient();
+	await redis.set(FEED_REQUEST_KEY, "1", "EX", 3600);
+}
+
+export async function maybeRunFeedSync(): Promise<void> {
+	const redis = await getRedisClient();
+	const requested = (await redis.exists(FEED_REQUEST_KEY)) === 1;
+	if (!requested && Date.now() - lastRunAt < POLL_INTERVAL_MS) return;
+	const lock = await acquireRedisLock(FEED_LOCK_KEY, FEED_LOCK_TTL_SEC);
+	if (!lock) return;
+	try {
+		// 표시를 먼저 지워야 읽는 도중 도착한 새 요청이 사라지지 않는다.
+		await redis.del(FEED_REQUEST_KEY);
+		lastRunAt = Date.now();
+		await runFeedSync();
+	} finally {
+		await releaseRedisLock(lock).catch(() => {});
+	}
+}
+
+async function readCursor(): Promise<number> {
+	const [row] = await db
+		.select({ value: siteSettings.value })
+		.from(siteSettings)
+		.where(eq(siteSettings.key, FEED_CURSOR_KEY))
+		.limit(1);
+	const n = row ? Number(row.value) : 0;
+	return Number.isFinite(n) ? n : 0;
+}
+
+export async function runFeedSync(): Promise<{ applied: number; cursor: number }> {
+	let cursor = await readCursor();
+	let applied = 0;
+	for (;;) {
+		const page = await solvedacClient.getChanges(cursor, PAGE_LIMIT);
+		await applyChangesPage(page.changes, page.cursor);
+		applied += page.changes.length;
+		cursor = page.cursor;
+		if (!page.hasMore) break;
+	}
+	return { applied, cursor };
+}
+
+export async function applyChangesPage(changes: ChangeItem[], nextCursor: number): Promise<void> {
+	const tierChanged: number[] = [];
+	await db.transaction(async (tx) => {
+		for (const item of changes) {
+			if (item.type === "problem") {
+				const changedId = await applyProblemChange(tx, item);
+				if (changedId !== null) tierChanged.push(changedId);
+			} else {
+				await applyAccountChange(item);
+			}
+		}
+		await tx
+			.insert(siteSettings)
+			.values({ key: FEED_CURSOR_KEY, value: String(nextCursor) })
+			.onConflictDoUpdate({
+				target: siteSettings.key,
+				set: { value: String(nextCursor), updatedAt: new Date() },
+			});
+	});
+	for (const problemId of new Set(tierChanged)) await enqueueSolverRatings(problemId);
+}
+
+async function enqueueSolverRatings(problemId: number): Promise<void> {
+	const solvers = await getProblemSolvers(problemId);
+	for (const userId of solvers) enqueue({ kind: "recomputeUserRating", userId });
+}
+
+/** 티어가 바뀐 active 문제면 problemId를 돌려준다. */
+async function applyProblemChange(tx: Tx, item: ProblemChange): Promise<number | null> {
+	const problemId = Number(item.problem.problemId);
+	const first = item.problem.solvedacProblems[0];
+	if (!Number.isInteger(problemId) || item.problem.removed || !first) return null;
+	const [row] = await tx
+		.select({ state: solvedacProblems.state, tier: problems.tier })
+		.from(solvedacProblems)
+		.innerJoin(problems, eq(problems.id, solvedacProblems.problemId))
+		.where(eq(solvedacProblems.problemId, problemId))
+		.for("update", { of: solvedacProblems })
+		.limit(1);
+	if (!row) return null;
+	await tx
+		.update(solvedacProblems)
+		.set({
+			solvedacProblemId: first.problemId,
+			level: first.level,
+			tagKeys: first.tags,
+			updatedAt: new Date(),
+		})
+		.where(eq(solvedacProblems.problemId, problemId));
+	if (row.state !== "active") return null;
+	await tx
+		.update(problems)
+		.set({ tier: first.level, tierUpdatedAt: new Date() })
+		.where(eq(problems.id, problemId));
+	await applyMappedTags(tx, problemId, first.tags);
+	return row.tier !== first.level ? problemId : null;
+}
+
+async function applyAccountChange(item: AccountChange): Promise<void> {
+	const userId = await findUserIdByAccountId(item.account.accountId);
+	if (userId === null) return;
+	if (item.account.linkedUser) await upsertSolvedacLinkFromFeed(userId, item.account.linkedUser);
+	else await deleteSolvedacLink(userId);
+}
