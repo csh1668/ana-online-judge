@@ -209,6 +209,7 @@ export const users = pgTable("users", {
 	mainExternalSite: externalSiteEnum("main_external_site"),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 	updatedAt: timestamp("updated_at").defaultNow().notNull(),
+	deletedAt: timestamp("deleted_at"), // 탈퇴 시각. NULL이면 정상 계정.
 });
 
 // Site settings table (singleton)
