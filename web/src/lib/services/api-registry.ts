@@ -24,6 +24,7 @@ import * as adminVotes from "./problem-votes";
 import * as adminProblems from "./problems";
 import * as quotaSvc from "./quota";
 import * as adminSettings from "./settings";
+import * as adminSolvedacProblems from "./solvedac-problems";
 import * as adminSources from "./sources";
 import * as adminSubmissions from "./submissions";
 import * as adminTestcases from "./testcases";
@@ -2828,6 +2829,29 @@ export const endpoints: Endpoint[] = [
 			await adminLanguages.softDeleteLanguage(pathParams.id);
 			return { ok: true };
 		},
+	},
+
+	// ========== solved.ac ==========
+	{
+		type: "json",
+		method: "POST",
+		path: "solvedac/problems/link",
+		description:
+			"Link problems to solved.ac (sends problems and existing standings). Skips ineligible problems with a reason.",
+		body: z.object({
+			problemIds: z.array(z.number().int().positive()).min(1).max(1000),
+			userId: z.number().int().positive(),
+		}),
+		handler: async ({ body }) =>
+			adminSolvedacProblems.linkProblems(body.problemIds as number[], body.userId as number),
+	},
+	{
+		type: "json",
+		method: "POST",
+		path: "solvedac/problems/unlink",
+		description: "Unlink problems from solved.ac (asks solved.ac to remove them)",
+		body: z.object({ problemIds: z.array(z.number().int().positive()).min(1).max(1000) }),
+		handler: async ({ body }) => adminSolvedacProblems.unlinkProblems(body.problemIds as number[]),
 	},
 
 	{
