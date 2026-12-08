@@ -13,6 +13,8 @@
 @theme inline {
   --font-mulmaru: "Mulmaru", sans-serif;
   --color-background: var(--background);
+  --color-solvedac: var(--solvedac);
+  --color-solvedac-foreground: var(--solvedac-foreground);
   --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", "Pretendard Variable", Pretendard, monospace;
@@ -106,6 +108,10 @@
   --shadow-lg: 5px 5px 0 var(--primary);
   --shadow-xl: 6px 6px 0 var(--primary);
 
+  /* solved.ac brand (#17CE3A) — light uses a darker green so white text keeps 4.5:1 */
+  --solvedac: #0B7A24;
+  --solvedac-foreground: #FFFFFF;
+
   /* Verdict tokens — light */
   --verdict-accepted: #2E7D5B;
   --verdict-accepted-bg: #EAF3EE;
@@ -172,6 +178,9 @@
   --shadow-md: 3px 3px 0 var(--secondary);
   --shadow-lg: 5px 5px 0 var(--accent);
   --shadow-xl: 6px 6px 0 var(--accent);
+
+  --solvedac: #17CE3A;
+  --solvedac-foreground: #0A1629;
 
   --verdict-accepted: #7BD4A3;
   --verdict-accepted-bg: rgba(46,125,91,0.15);

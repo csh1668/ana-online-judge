@@ -3,6 +3,7 @@ import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { solvedacLinks, users } from "@/db/schema";
 import { candidateAccountId, fallbackAccountId } from "@/lib/solvedac/account-id";
+import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { enqueueOutbox } from "./solvedac-outbox";
 
 const UNIQUE_VIOLATION = "23505";
@@ -104,4 +105,28 @@ export async function deleteSolvedacLink(userId: number): Promise<void> {
 
 export async function enqueueAccountRemoval(accountId: string, userId: number): Promise<void> {
 	await enqueueOutbox("account_remove", `account:${userId}`, accountId);
+}
+
+export async function getSolvedacLink(
+	userId: number
+): Promise<{ handle: string; tier: number } | null> {
+	const [row] = await db
+		.select({ handle: solvedacLinks.handle, tier: solvedacLinks.tier })
+		.from(solvedacLinks)
+		.where(eq(solvedacLinks.userId, userId))
+		.limit(1);
+	return row ?? null;
+}
+
+/** solved.ac 쪽 연동을 해제하고 로컬 행을 지운다. 404(ACCOUNT_NOT_FOUND)는 무시한다. */
+export async function unlinkSolvedacAccount(userId: number): Promise<void> {
+	const accountId = await readAccountId(userId);
+	if (accountId) {
+		try {
+			await solvedacClient.unlinkAccount(accountId);
+		} catch (err) {
+			if (!(err instanceof SolvedacError && err.code === "ACCOUNT_NOT_FOUND")) throw err;
+		}
+	}
+	await deleteSolvedacLink(userId);
 }
