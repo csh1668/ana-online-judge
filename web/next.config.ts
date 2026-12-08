@@ -18,7 +18,14 @@ const nextConfig: NextConfig = {
 		];
 	},
 	outputFileTracingIncludes: {
-		"**/*": ["./src/lib/workshop/bundled/**/*"],
+		"**/*": [
+			"./src/lib/workshop/bundled/**/*",
+			// sharp의 네이티브 모듈은 libvips 공유 라이브러리를 dlopen으로 불러서 파일 추적에 잡히지 않는다.
+			// 빠지면 런타임에 "libvips-cpp.so... No such file"로 프로필 사진 처리가 전부 실패한다.
+			// pnpm 저장소 위치: Docker(/app)는 ./node_modules, 로컬 워크스페이스는 ../node_modules.
+			"./node_modules/.pnpm/@img+sharp-libvips-*/**/*",
+			"../node_modules/.pnpm/@img+sharp-libvips-*/**/*",
+		],
 	},
 	experimental: {
 		serverActions: {
