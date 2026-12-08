@@ -41,6 +41,12 @@ export function Footer() {
 						>
 							GitHub
 						</Link>
+						<Link href="/terms" className="hover:text-foreground transition-colors">
+							이용약관
+						</Link>
+						<Link href="/privacy" className="hover:text-foreground transition-colors">
+							개인정보처리방침
+						</Link>
 					</div>
 					<p className="text-sm text-muted-foreground">
 						© {new Date().getFullYear()} ANA Online Judge · 충남대학교 알고리즘 동아리{" "}

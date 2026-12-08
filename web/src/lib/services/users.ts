@@ -1,5 +1,5 @@
 import { compare, hash } from "bcryptjs";
-import { and, asc, count, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, isNull, or, type SQL, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
 	playgroundSessions,
@@ -52,7 +52,8 @@ function buildAdminUsersWhere(filter: AdminUsersFilter): SQL | undefined {
  * "필터로 전체 선택" 공지가 목록 페이지와 같은 대상 집합을 갖도록 보장한다.
  */
 export async function listAdminUserIds(filter: AdminUsersFilter): Promise<number[]> {
-	const whereClause = buildAdminUsersWhere(filter);
+	// 탈퇴한 사용자는 공지 대상에서 뺀다(목록 페이지에는 계속 보인다).
+	const whereClause = and(buildAdminUsersWhere(filter), isNull(users.deletedAt));
 	const rows = await db.select({ id: users.id }).from(users).where(whereClause);
 	return rows.map((r) => r.id);
 }
@@ -239,7 +240,12 @@ export async function searchUsers(query: string, limit: number = 20) {
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
 		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
-		.where(or(ilike(users.username, searchTerm), ilike(users.name, searchTerm)))
+		.where(
+			and(
+				isNull(users.deletedAt),
+				or(ilike(users.username, searchTerm), ilike(users.name, searchTerm))
+			)
+		)
 		.limit(limit);
 }
 
@@ -254,6 +260,7 @@ export async function getUserByUsername(username: string) {
 			rating: users.rating,
 			defaultSubmissionVisibility: users.defaultSubmissionVisibility,
 			createdAt: users.createdAt,
+			deletedAt: users.deletedAt,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
 			solvedacHandle: userDisplaySolvedacJoin.table.handle,

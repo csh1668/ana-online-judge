@@ -186,6 +186,7 @@ async function nextCandidates(cursorId: number): Promise<Candidate[]> {
 		.leftJoin(solvedacLinks, eq(solvedacLinks.userId, users.id))
 		.where(
 			sql`${users.contestId} is null
+				and ${users.deletedAt} is null
 				and (${tier} > ${cursorTier} or (${tier} = ${cursorTier} and ${users.id} > ${cursorId}))`
 		)
 		.orderBy(tier, users.id)

@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { siteSettings, users } from "@/db/schema";
+import { isReservedUsername } from "@/lib/account/withdrawal-rules";
 import { isFirstUser, isRegistrationOpen, REGISTRATION_OPEN_KEY } from "@/lib/auth-utils";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 
@@ -12,7 +13,8 @@ const registerSchema = z.object({
 		.string()
 		.min(3, "아이디는 3자 이상이어야 합니다.")
 		.max(20, "아이디는 20자 이하여야 합니다.")
-		.regex(/^[a-zA-Z0-9_]+$/, "아이디는 영문, 숫자, 밑줄(_)만 사용 가능합니다."),
+		.regex(/^[a-zA-Z0-9_]+$/, "아이디는 영문, 숫자, 밑줄(_)만 사용 가능합니다.")
+		.refine((u) => !isReservedUsername(u), "사용할 수 없는 아이디입니다."),
 	name: z.string().min(1, "이름을 입력해주세요."),
 	password: z.string().min(8, "비밀번호는 8자 이상이어야 합니다."),
 	email: z.string().email("올바른 이메일 형식이 아닙니다.").optional().or(z.literal("")),

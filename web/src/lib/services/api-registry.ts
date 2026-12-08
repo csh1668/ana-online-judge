@@ -7,6 +7,7 @@ import { getDescendantIds } from "@/lib/tags/tree-queries";
 import { languageCodeSchema, translationsSchema } from "@/lib/validation/translations";
 import { ensureWorkshopDraft, getActiveDraftForUser } from "@/lib/workshop/drafts";
 import { ensureValidateSubscriberStarted } from "@/lib/workshop/validate-pubsub";
+import * as accountWithdrawal from "./account-withdrawal";
 import * as adminBulkSubmissions from "./admin-submissions";
 import * as adminAlgorithmTags from "./algorithm-tags";
 import type { Endpoint } from "./api-types";
@@ -835,6 +836,17 @@ export const endpoints: Endpoint[] = [
 		handler: async ({ pathParams, query }) => {
 			const q = query as { actorUserId: number };
 			return adminUsers.deleteUser(parseInt(pathParams.id, 10), q.actorUserId);
+		},
+	},
+	{
+		type: "json",
+		method: "POST",
+		path: "users/:id/withdrawal-cleanup",
+		description:
+			"Re-run cleanup (solved.ac removal, workshop, playground) for an already-withdrawn user",
+		handler: async ({ pathParams }) => {
+			await accountWithdrawal.cleanupWithdrawnUserData(parseInt(pathParams.id, 10));
+			return { success: true };
 		},
 	},
 	{

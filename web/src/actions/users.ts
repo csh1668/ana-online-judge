@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { isReservedUsername } from "@/lib/account/withdrawal-rules";
 import { requireAdmin } from "@/lib/auth-utils";
 import {
 	changeOwnPassword as changeOwnPasswordSvc,
@@ -60,6 +61,7 @@ function validateUsername(username: string): string | null {
 	if (!username || username.length < 3) return "아이디는 3자 이상이어야 합니다.";
 	if (username.length > 20) return "아이디는 20자 이하여야 합니다.";
 	if (!/^[a-zA-Z0-9_]+$/.test(username)) return "아이디는 영문, 숫자, 밑줄만 사용 가능합니다.";
+	if (isReservedUsername(username)) return "사용할 수 없는 아이디입니다.";
 	return null;
 }
 

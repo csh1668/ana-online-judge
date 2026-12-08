@@ -83,7 +83,9 @@ export async function enqueueAllStandingsForProblem(problemId: number): Promise<
 		.selectDistinct({ userId: submissions.userId })
 		.from(submissions)
 		.innerJoin(users, eq(users.id, submissions.userId))
-		.where(and(eq(submissions.problemId, problemId), isNull(users.contestId)));
+		.where(
+			and(eq(submissions.problemId, problemId), isNull(users.contestId), isNull(users.deletedAt))
+		);
 	let count = 0;
 	for (const r of rows) {
 		if (await enqueueStanding(r.userId, problemId)) count++;
