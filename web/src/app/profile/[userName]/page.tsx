@@ -14,6 +14,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { ProfileProblemSetsSection } from "@/components/problem-sets/profile-problem-sets-section";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { WITHDRAWN_USER_NAME } from "@/lib/account/withdrawal-rules";
 import { getSessionInfo } from "@/lib/auth-utils";
 import { ImpersonateButton } from "./impersonate-button";
 import { ProfileHeader } from "./profile-header";
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ userName:
 	const { userName } = await params;
 	const user = await getUserByUsername(decodeURIComponent(userName));
 	if (!user) return { title: "사용자를 찾을 수 없습니다" };
-	if (user.deletedAt) return { title: "(탈퇴한 사용자) — AOJ" };
+	if (user.deletedAt) return { title: `${WITHDRAWN_USER_NAME} — AOJ` };
 	return { title: `${user.name} — AOJ` };
 }
 
@@ -45,7 +46,7 @@ export default async function ProfilePage({
 
 	if (user.deletedAt) {
 		return (
-			<PageShell breadcrumb={[{ label: "프로필" }, { label: "(탈퇴한 사용자)" }]}>
+			<PageShell breadcrumb={[{ label: "프로필" }, { label: WITHDRAWN_USER_NAME }]}>
 				<EmptyState>탈퇴한 사용자입니다.</EmptyState>
 			</PageShell>
 		);

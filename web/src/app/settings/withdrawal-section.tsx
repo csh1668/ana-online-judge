@@ -1,6 +1,7 @@
 "use client";
 
 import { Copy } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -20,21 +21,19 @@ import { Input } from "@/components/ui/input";
 import {
 	isWithdrawalConfirmTextValid,
 	WITHDRAWAL_CONFIRM_TEXT,
+	WITHDRAWN_USER_NAME,
 	type WithdrawalBlocker,
+	withdrawalBlockerMessage,
 } from "@/lib/account/withdrawal-rules";
 
-function blockerMessage(blocker: WithdrawalBlocker): string {
-	switch (blocker.kind) {
-		case "admin":
-			return "관리자 권한을 내려놓은 뒤 탈퇴할 수 있습니다.";
-		case "contest_account":
-			return "대회 전용 계정은 탈퇴할 수 없습니다. 대회 운영자에게 문의하세요.";
-		case "sole_group_owner":
-			return `다음 창작마당 그룹의 유일한 소유자입니다: ${blocker.groupNames.join(", ")}. 다른 소유자를 먼저 지정하세요.`;
-	}
-}
-
-export function WithdrawalSection({ blockers }: { blockers: WithdrawalBlocker[] }) {
+export function WithdrawalSection({
+	blockers,
+	impersonating,
+}: {
+	blockers: WithdrawalBlocker[];
+	impersonating: boolean;
+}) {
+	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	const [confirmText, setConfirmText] = useState("");
 	const [isPending, startTransition] = useTransition();
@@ -56,8 +55,11 @@ export function WithdrawalSection({ blockers }: { blockers: WithdrawalBlocker[] 
 					toast.error(result.error);
 					return;
 				}
+				// 전체 페이지 이동 없이 로그아웃해야 토스트가 보인다.
+				await signOut({ redirect: false });
 				toast.success("탈퇴가 완료되었습니다.");
-				await signOut({ callbackUrl: "/" });
+				router.push("/");
+				router.refresh();
 			} catch (error) {
 				console.error("Withdrawal error:", error);
 				toast.error(error instanceof Error ? error.message : "탈퇴에 실패했습니다.");
@@ -70,18 +72,21 @@ export function WithdrawalSection({ blockers }: { blockers: WithdrawalBlocker[] 
 			<div className="space-y-2">
 				<p>
 					<span className="font-semibold">지워지는 것:</span> 이름, 이메일, 비밀번호, 구글 연결,
-					소개, 외부 연동, 창작마당 개인 문제, 플레이그라운드
+					소개, 외부 연동, 혼자 작업한 창작마당 개인 문제, 플레이그라운드
 				</p>
 				<p>
 					<span className="font-semibold">남는 것:</span> 비공개로 바뀐 제출 기록, 대회 기록, 출제
-					문제, 문제집 (작성자는 &quot;(탈퇴한 사용자)&quot;로 표시됩니다)
+					문제, 문제집, 창작마당 그룹 문제와 다른 멤버가 있는 개인 문제(다른 멤버에게 넘겨짐)
+					(작성자는 &quot;{WITHDRAWN_USER_NAME}&quot;로 표시됩니다)
 				</p>
 				<p className="text-muted-foreground">탈퇴는 되돌릴 수 없습니다.</p>
 			</div>
-			{blockers.length > 0 ? (
+			{impersonating ? (
+				<p className="text-muted-foreground">대리 로그인 중에는 탈퇴할 수 없습니다.</p>
+			) : blockers.length > 0 ? (
 				<ul className="space-y-1 text-muted-foreground">
 					{blockers.map((blocker) => (
-						<li key={blocker.kind}>{blockerMessage(blocker)}</li>
+						<li key={blocker.kind}>{withdrawalBlockerMessage(blocker)}</li>
 					))}
 				</ul>
 			) : (

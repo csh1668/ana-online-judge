@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users, workshopProblemMembers, workshopProblems } from "@/db/schema";
 
@@ -66,7 +66,7 @@ export async function addMember(
 	const [target] = await db
 		.select({ id: users.id })
 		.from(users)
-		.where(eq(users.username, trimmed))
+		.where(and(eq(users.username, trimmed), isNull(users.deletedAt)))
 		.limit(1);
 	if (!target) throw new Error("해당 사용자를 찾을 수 없습니다");
 

@@ -88,7 +88,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 					<CardTitle>회원 탈퇴</CardTitle>
 				</CardHeader>
 				<CardContent>
-					<WithdrawalSection blockers={withdrawalBlockers} />
+					<WithdrawalSection
+						blockers={withdrawalBlockers}
+						impersonating={!!session?.user?.impersonator}
+					/>
 				</CardContent>
 			</Card>
 		</PageShell>

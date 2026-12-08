@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, exists, isNull, ne, notExists, sql } from "drizzle-orm";
+import { and, asc, eq, exists, isNull, like, ne, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import {
@@ -17,8 +17,10 @@ import {
 } from "@/db/schema";
 import {
 	computeWithdrawalBlockers,
+	viewerProfileLinkLikePattern,
 	WITHDRAWN_USER_NAME,
 	type WithdrawalBlocker,
+	withdrawalBlockerMessage,
 	withdrawnUsername,
 } from "@/lib/account/withdrawal-rules";
 import {
@@ -31,6 +33,14 @@ import { deleteOutbox } from "@/lib/services/solvedac-outbox";
 import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** 사용자에게 그대로 보여 줘도 되는, 의도적으로 던지는 탈퇴 오류. */
+export class WithdrawalError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "WithdrawalError";
+	}
+}
 
 const ALREADY_WITHDRAWN = "이미 탈퇴한 계정입니다.";
 const USER_NOT_FOUND = "사용자를 찾을 수 없습니다.";
@@ -75,7 +85,7 @@ export async function getWithdrawalBlockers(userId: number): Promise<WithdrawalB
 		.from(users)
 		.where(eq(users.id, userId))
 		.limit(1);
-	if (!user) throw new Error(USER_NOT_FOUND);
+	if (!user) throw new WithdrawalError(USER_NOT_FOUND);
 
 	const soleOwnerGroupNames = await findSoleOwnerGroupNames(userId);
 	return computeWithdrawalBlockers({
@@ -83,17 +93,6 @@ export async function getWithdrawalBlockers(userId: number): Promise<WithdrawalB
 		contestId: user.contestId,
 		soleOwnerGroupNames,
 	});
-}
-
-function blockerMessage(blocker: WithdrawalBlocker): string {
-	switch (blocker.kind) {
-		case "admin":
-			return "관리자 권한을 내려놓은 뒤 탈퇴할 수 있습니다.";
-		case "contest_account":
-			return "대회 전용 계정은 탈퇴할 수 없습니다. 관리자에게 문의하세요.";
-		case "sole_group_owner":
-			return `창작마당 그룹(${blocker.groupNames.join(", ")})의 유일한 owner입니다. 다른 owner를 먼저 지정한 뒤 탈퇴할 수 있습니다.`;
-	}
 }
 
 /** 아바타 정리. 지금은 외부 URL만 저장하므로 값만 비운다. */
@@ -105,6 +104,14 @@ async function clearAvatar(tx: Tx, userId: number): Promise<void> {
 async function anonymizeUser(userId: number): Promise<void> {
 	await db.transaction(async (tx) => {
 		const now = new Date();
+		// 덮어쓰기 전에 원래 아이디를 읽는다(다른 사용자 알림 본문 정리용). 행을 잠가 동시 요청을 줄 세운다.
+		const [current] = await tx
+			.select({ username: users.username })
+			.from(users)
+			.where(and(eq(users.id, userId), isNull(users.deletedAt)))
+			.for("update");
+		if (!current) throw new WithdrawalError(ALREADY_WITHDRAWN);
+
 		// deleted_at IS NULL 조건으로 동시 요청이 두 번 익명화하지 않게 한다.
 		const updated = await tx
 			.update(users)
@@ -124,7 +131,7 @@ async function anonymizeUser(userId: number): Promise<void> {
 			})
 			.where(and(eq(users.id, userId), isNull(users.deletedAt)))
 			.returning({ id: users.id });
-		if (updated.length === 0) throw new Error(ALREADY_WITHDRAWN);
+		if (updated.length === 0) throw new WithdrawalError(ALREADY_WITHDRAWN);
 
 		await clearAvatar(tx, userId);
 		await tx
@@ -135,6 +142,16 @@ async function anonymizeUser(userId: number): Promise<void> {
 		await tx.delete(userExternalHandles).where(eq(userExternalHandles.userId, userId));
 		await tx.delete(userApiTokens).where(eq(userApiTokens.userId, userId));
 		await tx.delete(notifications).where(eq(notifications.userId, userId));
+		// 다른 사용자가 받은 "제출 열람" 알림 본문에는 탈퇴자의 이름·아이디가 들어 있다.
+		// 이름은 바뀔 수 있으므로 바뀌지 않는 아이디(프로필 링크)로 찾아 지운다.
+		await tx
+			.delete(notifications)
+			.where(
+				and(
+					eq(notifications.type, "submission_viewed"),
+					like(notifications.body, viewerProfileLinkLikePattern(current.username))
+				)
+			);
 		await tx.delete(solvedacLinks).where(eq(solvedacLinks.userId, userId));
 		await tx.delete(problemFavorites).where(eq(problemFavorites.userId, userId));
 		await tx.delete(submissionViews).where(eq(submissionViews.viewerId, userId));
@@ -171,15 +188,15 @@ export async function cleanupWithdrawnUserData(userId: number): Promise<void> {
 
 export async function withdrawUser(userId: number): Promise<void> {
 	const blockers = await getWithdrawalBlockers(userId);
-	if (blockers.length > 0) throw new Error(blockerMessage(blockers[0]));
+	if (blockers.length > 0) throw new WithdrawalError(withdrawalBlockerMessage(blockers[0]));
 
 	const [user] = await db
 		.select({ deletedAt: users.deletedAt })
 		.from(users)
 		.where(eq(users.id, userId))
 		.limit(1);
-	if (!user) throw new Error(USER_NOT_FOUND);
-	if (user.deletedAt) throw new Error(ALREADY_WITHDRAWN);
+	if (!user) throw new WithdrawalError(USER_NOT_FOUND);
+	if (user.deletedAt) throw new WithdrawalError(ALREADY_WITHDRAWN);
 
 	await anonymizeUser(userId);
 	// 익명화가 커밋되면 탈퇴는 성립한다. 정리 실패는 기록만 하고 호출자에게 알리지 않는다.
