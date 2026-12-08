@@ -2,9 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth-utils";
+import { getRedisClient } from "@/lib/redis";
+import { getSiteSetting } from "@/lib/services/settings";
 import * as listSvc from "@/lib/services/solvedac-admin-list";
+import { FEED_CURSOR_KEY } from "@/lib/services/solvedac-feed";
+import * as statsSvc from "@/lib/services/solvedac-outbox";
 import * as linkSvc from "@/lib/services/solvedac-problems";
-import { isSolvedacEnabled } from "@/lib/solvedac/config";
+import { snapshotAccount } from "@/lib/services/solvedac-reconcile";
+import * as tagSvc from "@/lib/services/solvedac-tags";
+import { getLastRateLimitRemaining, RATE_REMAINING_KEY } from "@/lib/solvedac/client";
+import { getSolvedacConfig, isSolvedacEnabled } from "@/lib/solvedac/config";
 
 export type SolvedacAdminFilter = listSvc.SolvedacAdminFilter;
 export type SolvedacAdminRow = listSvc.SolvedacAdminRow;
@@ -62,4 +69,88 @@ export async function countSourcesForLinkAction(target: number[] | SolvedacAdmin
 		? target
 		: await listSvc.listSolvedacAdminProblemIds(listSvc.sanitizeSolvedacAdminFilter(target));
 	return listSvc.countProblemsWithSources(ids);
+}
+
+export type SolvedacStatus = {
+	configured: boolean;
+	webhookConfigured: boolean;
+	pending: number;
+	failed: number;
+	byKind: Awaited<ReturnType<typeof statsSvc.getOutboxStats>>["byKind"];
+	feedCursor: string | null;
+	lastReconciledAt: string | null;
+	rateRemaining: number | null;
+	failedRows: Awaited<ReturnType<typeof statsSvc.listFailedOutbox>>;
+};
+
+const FAILED_LIST_LIMIT = 100;
+const LAST_RECONCILED_KEY = "solvedac.last_reconciled_at";
+
+async function readRateRemaining(): Promise<number | null> {
+	try {
+		const redis = await getRedisClient();
+		const raw = await redis.get(RATE_REMAINING_KEY);
+		const n = raw === null ? Number.NaN : Number(raw);
+		return Number.isFinite(n) ? n : getLastRateLimitRemaining();
+	} catch {
+		return getLastRateLimitRemaining();
+	}
+}
+
+export async function getSolvedacStatusAction(): Promise<SolvedacStatus> {
+	await requireAdmin();
+	const config = getSolvedacConfig();
+	const [stats, failedRows, feedCursor, lastReconciledAt, rateRemaining] = await Promise.all([
+		statsSvc.getOutboxStats(),
+		statsSvc.listFailedOutbox(FAILED_LIST_LIMIT),
+		getSiteSetting(FEED_CURSOR_KEY),
+		getSiteSetting(LAST_RECONCILED_KEY),
+		config ? readRateRemaining() : Promise.resolve(null),
+	]);
+	return {
+		configured: config !== null,
+		webhookConfigured: Boolean(config?.webhookSecret),
+		pending: stats.pending,
+		failed: stats.failed,
+		byKind: stats.byKind,
+		feedCursor,
+		lastReconciledAt,
+		rateRemaining,
+		failedRows,
+	};
+}
+
+export async function retryFailedOutboxAction(ids: number[]) {
+	await requireAdmin();
+	await statsSvc.retryFailedOutbox(ids.filter((id) => Number.isInteger(id)));
+	revalidatePath("/admin/solvedac");
+}
+
+export async function listSolvedacTagMappingAction() {
+	await requireAdmin();
+	const [unmapped, mapped] = await Promise.all([
+		tagSvc.listUnmappedSolvedacTagKeys(),
+		tagSvc.listMappedSolvedacTags(),
+	]);
+	return { unmapped, mapped };
+}
+
+export async function mapSolvedacTagKeyAction(key: string, tagId: number) {
+	await requireAdmin();
+	await tagSvc.mapSolvedacTagKey(key, tagId);
+	revalidatePath("/admin/solvedac");
+}
+
+export async function unmapSolvedacTagAction(tagId: number) {
+	await requireAdmin();
+	await tagSvc.unmapSolvedacTag(tagId);
+	revalidatePath("/admin/solvedac");
+}
+
+export async function snapshotSolvedacAccountAction(username: string) {
+	await requireAdmin();
+	if (!isSolvedacEnabled()) return { ok: false as const, code: "NOT_CONFIGURED" };
+	const name = username.trim();
+	if (!name) return { ok: false as const, code: "USER_NOT_FOUND" };
+	return snapshotAccount(name);
 }

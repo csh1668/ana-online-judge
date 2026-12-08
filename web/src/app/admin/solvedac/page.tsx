@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
+	getSolvedacStatusAction,
 	isSolvedacEnabledAction,
 	listSolvedacAdminProblemsAction,
+	listSolvedacTagMappingAction,
 	parseSolvedacAdminFilter,
 } from "@/actions/admin/solvedac";
 import { SelectionProvider } from "@/components/admin/selection-context";
@@ -14,9 +16,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PaginationLinks } from "@/components/ui/pagination-links";
 import { cn } from "@/lib/utils";
+import { FailedOutboxTable } from "./_components/failed-outbox-table";
 import { LinkShell } from "./_components/link-shell";
+import { SnapshotForm } from "./_components/snapshot-form";
 import { SolvedacProblemsTable } from "./_components/solvedac-problems-table";
 import { SolvedacToolbar } from "./_components/solvedac-toolbar";
+import { StatusSummary } from "./_components/status-summary";
+import { TagMappingTable } from "./_components/tag-mapping-table";
 
 export const metadata: Metadata = {
 	title: "solved.ac 연동",
@@ -91,6 +97,22 @@ async function ProblemsTab({ params }: { params: SearchParams }) {
 	);
 }
 
+async function TagsTab() {
+	const { unmapped, mapped } = await listSolvedacTagMappingAction();
+	return <TagMappingTable unmapped={unmapped} mapped={mapped} />;
+}
+
+async function StatusTab() {
+	const status = await getSolvedacStatusAction();
+	return (
+		<>
+			<StatusSummary status={status} />
+			<FailedOutboxTable rows={status.failedRows} />
+			<SnapshotForm configured={status.configured} />
+		</>
+	);
+}
+
 export default async function AdminSolvedacPage({
 	searchParams,
 }: {
@@ -129,15 +151,9 @@ export default async function AdminSolvedacPage({
 				))}
 			</div>
 
-			{tab === "problems" ? (
-				<ProblemsTab params={params} />
-			) : (
-				<Card>
-					<CardContent>
-						<EmptyState>준비 중입니다.</EmptyState>
-					</CardContent>
-				</Card>
-			)}
+			{tab === "problems" && <ProblemsTab params={params} />}
+			{tab === "tags" && <TagsTab />}
+			{tab === "status" && <StatusTab />}
 		</PageShell>
 	);
 }

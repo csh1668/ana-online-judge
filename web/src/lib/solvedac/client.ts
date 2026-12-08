@@ -1,5 +1,6 @@
 import "server-only";
 
+import { getRedisClient } from "@/lib/redis";
 import {
 	getSolvedacConfig,
 	SOLVEDAC_API_BASE,
@@ -46,6 +47,15 @@ export class SolvedacError extends Error {
 }
 
 let lastRateLimitRemaining: number | null = null;
+
+export const RATE_REMAINING_KEY = "solvedac:rate_remaining";
+
+/** 서버 액션 등 다른 모듈 인스턴스에서도 볼 수 있게 Redis에 남긴다. 실패는 무시한다. */
+function publishRateRemaining(value: number): void {
+	void getRedisClient()
+		.then((redis) => redis.set(RATE_REMAINING_KEY, String(value), "EX", 86400))
+		.catch(() => {});
+}
 
 /** 마지막 응답의 X-RateLimit-Remaining (없으면 null). */
 export function getLastRateLimitRemaining(): number | null {
@@ -127,6 +137,7 @@ async function request<T>(method: string, url: string, opts: RequestOptions = {}
 	const remaining = res.headers.get("x-ratelimit-remaining");
 	if (remaining !== null && Number.isFinite(Number(remaining))) {
 		lastRateLimitRemaining = Number(remaining);
+		publishRateRemaining(lastRateLimitRemaining);
 	}
 
 	if (opts.allowEmptyBody && res.status >= 200 && res.status < 300) {
