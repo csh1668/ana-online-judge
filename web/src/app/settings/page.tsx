@@ -14,7 +14,7 @@ import { VisibilityForm } from "./visibility-form";
 
 export const metadata = { title: "설정 — AOJ" };
 
-type SearchParams = Promise<{ solvedac?: string; solvedac_error?: string }>;
+type SearchParams = Promise<{ solvedac?: string | string[]; solvedac_error?: string | string[] }>;
 
 export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
 	const sp = await searchParams;
@@ -48,8 +48,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 					{solvedac.enabled ? (
 						<SolvedacLinkRow
 							link={solvedac.link}
-							linked={sp.solvedac === "linked"}
-							error={sp.solvedac_error ?? null}
+							linked={typeof sp.solvedac === "string" && sp.solvedac === "linked"}
+							error={typeof sp.solvedac_error === "string" ? sp.solvedac_error : null}
 						/>
 					) : null}
 					<ConnectedHandlesForm initialHandles={handles} initialMainSite={mainExternalSite} />

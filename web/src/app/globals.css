@@ -13,8 +13,6 @@
 @theme inline {
   --font-mulmaru: "Mulmaru", sans-serif;
   --color-background: var(--background);
-  --color-solvedac: var(--solvedac);
-  --color-solvedac-foreground: var(--solvedac-foreground);
   --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", "Pretendard Variable", Pretendard, monospace;
@@ -44,6 +42,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-solvedac: var(--solvedac);
+  --color-solvedac-foreground: var(--solvedac-foreground);
   --color-header: var(--header);
   --color-header-foreground: var(--header-foreground);
   --color-popover-foreground: var(--popover-foreground);
@@ -108,9 +108,9 @@
   --shadow-lg: 5px 5px 0 var(--primary);
   --shadow-xl: 6px 6px 0 var(--primary);
 
-  /* solved.ac brand (#17CE3A) — light uses a darker green so white text keeps 4.5:1 */
-  --solvedac: #0B7A24;
-  --solvedac-foreground: #FFFFFF;
+  /* solved.ac brand green (#17CE3A); dark navy text keeps AA contrast */
+  --solvedac: #17CE3A;
+  --solvedac-foreground: #0A1629;
 
   /* Verdict tokens — light */
   --verdict-accepted: #2E7D5B;

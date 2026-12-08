@@ -54,7 +54,7 @@ export function SolvedacLinkRow({ link, linked, error }: Props) {
 		} else if (error) {
 			toast({
 				title: "연동 실패",
-				description: ERROR_MESSAGES[error] ?? GENERIC_ERROR,
+				description: Object.hasOwn(ERROR_MESSAGES, error) ? ERROR_MESSAGES[error] : GENERIC_ERROR,
 				variant: "destructive",
 			});
 		}

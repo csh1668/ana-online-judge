@@ -71,8 +71,6 @@ export async function GET(request: NextRequest) {
 
 	const stored = parseCookie(request.cookies.get(COOKIE)?.value);
 	const params = request.nextUrl.searchParams;
-	if (params.get("error")) return fail(request, "DENIED");
-
 	const session = await auth();
 	const userId = parseSessionUserId(session);
 	const state = params.get("state");
@@ -82,11 +80,12 @@ export async function GET(request: NextRequest) {
 		userId === null ||
 		stored.userId !== userId ||
 		!state ||
-		!code ||
 		!safeEqual(stored.state, state)
 	) {
 		return fail(request, "STATE_MISMATCH");
 	}
+	if (params.get("error")) return fail(request, "DENIED");
+	if (!code) return fail(request, "STATE_MISMATCH");
 	if (session?.user?.impersonator || session?.user?.contestId) return fail(request, "NOT_ALLOWED");
 
 	try {
