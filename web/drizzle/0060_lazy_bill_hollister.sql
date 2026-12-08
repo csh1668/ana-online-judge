@@ -36,15 +36,13 @@ CREATE TABLE "solvedac_problems" (
 --> statement-breakpoint
 ALTER TABLE "algorithm_tags" ADD COLUMN "solvedac_key" text;--> statement-breakpoint
 ALTER TABLE "languages" ADD COLUMN "solvedac_family" text;--> statement-breakpoint
-ALTER TABLE "users" ADD COLUMN "solvedac_account_id" text;--> statement-breakpoint
 ALTER TABLE "solvedac_links" ADD CONSTRAINT "solvedac_links_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "solvedac_problems" ADD CONSTRAINT "solvedac_problems_problem_id_problems_id_fk" FOREIGN KEY ("problem_id") REFERENCES "public"."problems"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "solvedac_problems" ADD CONSTRAINT "solvedac_problems_linked_by_users_id_fk" FOREIGN KEY ("linked_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "solvedac_outbox_kind_dedup_uniq" ON "solvedac_outbox" USING btree ("kind","dedup_key");--> statement-breakpoint
 CREATE INDEX "solvedac_outbox_pending_idx" ON "solvedac_outbox" USING btree ("failed_permanently","next_attempt_at");--> statement-breakpoint
 CREATE INDEX "solvedac_problems_state_idx" ON "solvedac_problems" USING btree ("state");--> statement-breakpoint
-CREATE UNIQUE INDEX "algorithm_tags_solvedac_key_idx" ON "algorithm_tags" USING btree ("solvedac_key");--> statement-breakpoint
-CREATE UNIQUE INDEX "users_solvedac_account_id_lower_uniq" ON "users" USING btree (lower("solvedac_account_id"));
+CREATE UNIQUE INDEX "algorithm_tags_solvedac_key_idx" ON "algorithm_tags" USING btree ("solvedac_key");
 --> statement-breakpoint
 UPDATE "languages" SET "solvedac_family" = 'c' WHERE "id" = 'c';
 --> statement-breakpoint

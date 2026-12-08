@@ -185,40 +185,30 @@ export const workshopInvocationKindEnum = pgEnum("workshop_invocation_kind", [
 ]);
 
 // Users table
-export const users = pgTable(
-	"users",
-	{
-		id: serial("id").primaryKey(),
-		username: text("username").notNull().unique(), // 로그인용 아이디
-		email: text("email").unique(), // 이메일 (선택, unique - null은 여러 개 가능)
-		password: text("password"), // bcrypt hashed (nullable for OAuth users)
-		name: text("name").notNull(),
-		role: userRoleEnum("role").default("user").notNull(),
-		rating: integer("rating").default(0),
-		playgroundQuota: integer("playground_quota").notNull().default(3), // Playground 최대 세션 수
-		workshopQuota: integer("workshop_quota").notNull().default(5), // Workshop (창작마당) 최대 문제 수
-		contestId: integer("contest_id"), // 대회 계정이 묶인 contest. NULL이면 일반 계정.
-		isActive: boolean("is_active").default(true), // Account active status
-		mustChangePassword: boolean("must_change_password").notNull().default(false),
-		defaultSubmissionVisibility: submissionVisibilityEnum("default_submission_visibility")
-			.default("public")
-			.notNull(),
-		bio: text("bio"),
-		avatarUrl: text("avatar_url"),
-		authId: text("auth_id").unique(), // OAuth provider unique ID (e.g., Google ID)
-		authProvider: text("auth_provider"), // OAuth provider name (e.g., 'google', 'github')
-		mainExternalSite: externalSiteEnum("main_external_site"),
-		/** solved.ac 파트너 연동용 계정 식별자 (대소문자 무시 unique). */
-		solvedacAccountId: text("solvedac_account_id"),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-		updatedAt: timestamp("updated_at").defaultNow().notNull(),
-	},
-	(t) => ({
-		solvedacAccountIdUniq: uniqueIndex("users_solvedac_account_id_lower_uniq").on(
-			sql`lower(${t.solvedacAccountId})`
-		),
-	})
-);
+export const users = pgTable("users", {
+	id: serial("id").primaryKey(),
+	username: text("username").notNull().unique(), // 로그인용 아이디
+	email: text("email").unique(), // 이메일 (선택, unique - null은 여러 개 가능)
+	password: text("password"), // bcrypt hashed (nullable for OAuth users)
+	name: text("name").notNull(),
+	role: userRoleEnum("role").default("user").notNull(),
+	rating: integer("rating").default(0),
+	playgroundQuota: integer("playground_quota").notNull().default(3), // Playground 최대 세션 수
+	workshopQuota: integer("workshop_quota").notNull().default(5), // Workshop (창작마당) 최대 문제 수
+	contestId: integer("contest_id"), // 대회 계정이 묶인 contest. NULL이면 일반 계정.
+	isActive: boolean("is_active").default(true), // Account active status
+	mustChangePassword: boolean("must_change_password").notNull().default(false),
+	defaultSubmissionVisibility: submissionVisibilityEnum("default_submission_visibility")
+		.default("public")
+		.notNull(),
+	bio: text("bio"),
+	avatarUrl: text("avatar_url"),
+	authId: text("auth_id").unique(), // OAuth provider unique ID (e.g., Google ID)
+	authProvider: text("auth_provider"), // OAuth provider name (e.g., 'google', 'github')
+	mainExternalSite: externalSiteEnum("main_external_site"),
+	createdAt: timestamp("created_at").defaultNow().notNull(),
+	updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
 
 // Site settings table (singleton)
 export const siteSettings = pgTable("site_settings", {

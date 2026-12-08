@@ -12,6 +12,7 @@ import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/l
 import { col, tbl } from "@/lib/db-helpers";
 import { enqueueAccountRemoval } from "@/lib/services/solvedac-accounts";
 import { deleteOutbox } from "@/lib/services/solvedac-outbox";
+import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
 
 type AdminUsersSort = "id" | "createdAt" | "rating" | "submissionCount";
 
@@ -192,17 +193,17 @@ export async function deleteUser(userId: number, currentUserId: number) {
 	}
 
 	const [target] = await db
-		.select({ solvedacAccountId: users.solvedacAccountId })
+		.select({ contestId: users.contestId })
 		.from(users)
 		.where(eq(users.id, userId))
 		.limit(1);
 
 	await db.delete(users).where(eq(users.id, userId));
 
-	if (target?.solvedacAccountId) {
+	if (target && target.contestId == null) {
 		try {
-			// 삭제 표시를 먼저 남겨 이 accountId가 재배정되지 않게 하고, 남은 기록은 그다음 지운다.
-			await enqueueAccountRemoval(target.solvedacAccountId, userId);
+			// 삭제 표시를 먼저 남겨 대기 중인 기록이 전송되지 않게 하고, 남은 기록은 그다음 지운다.
+			await enqueueAccountRemoval(solvedacAccountIdFor(userId), userId);
 			await deleteOutbox("standing", `standing:${userId}:%`);
 		} catch (err) {
 			console.error("[solvedac] account removal enqueue failed", { userId, err });

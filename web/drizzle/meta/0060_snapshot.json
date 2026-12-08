@@ -1,5 +1,5 @@
 {
-  "id": "453e0561-44fa-4526-b8fb-0682670e22fd",
+  "id": "6176e31b-4988-406f-93d3-b269bcd3f8a9",
   "prevId": "7fd191ef-7ed6-44d2-95e8-388bb70c5b95",
   "version": "7",
   "dialect": "postgresql",
@@ -4629,12 +4629,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "solvedac_account_id": {
-          "name": "solvedac_account_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -4650,23 +4644,7 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "users_solvedac_account_id_lower_uniq": {
-          "name": "users_solvedac_account_id_lower_uniq",
-          "columns": [
-            {
-              "expression": "lower(\"solvedac_account_id\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {

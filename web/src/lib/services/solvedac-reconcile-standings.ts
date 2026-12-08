@@ -9,6 +9,7 @@ import {
 	submissions,
 	users,
 } from "@/db/schema";
+import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
 import { getLastRateLimitRemaining, SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { computeStanding, type StandingRow } from "@/lib/solvedac/standing";
 import type { ListPage, SolvedacStandingInput } from "@/lib/solvedac/types";
@@ -180,16 +181,16 @@ async function nextCandidates(cursorId: number): Promise<Candidate[]> {
 	}
 	const tier = sql<number>`case when ${solvedacLinks.userId} is null then 1 else 0 end`;
 	const rows = await db
-		.select({ id: users.id, accountId: users.solvedacAccountId })
+		.select({ id: users.id })
 		.from(users)
 		.leftJoin(solvedacLinks, eq(solvedacLinks.userId, users.id))
 		.where(
-			sql`${users.solvedacAccountId} is not null and ${users.contestId} is null
+			sql`${users.contestId} is null
 				and (${tier} > ${cursorTier} or (${tier} = ${cursorTier} and ${users.id} > ${cursorId}))`
 		)
 		.orderBy(tier, users.id)
 		.limit(DAILY_ACCOUNT_LIMIT);
-	return rows.flatMap((r) => (r.accountId ? [{ id: r.id, accountId: r.accountId }] : []));
+	return rows.map((r) => ({ id: r.id, accountId: solvedacAccountIdFor(r.id) }));
 }
 
 /** 하루 분량의 계정 기록을 solved.ac와 비교한다. 중간에 멈춰도 진행한 곳까지 커서를 저장한다. */

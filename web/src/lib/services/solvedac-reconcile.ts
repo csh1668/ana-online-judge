@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { solvedacLinks, solvedacProblems, users } from "@/db/schema";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/redis-lock";
+import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
 import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { isSolvedacEnabled } from "@/lib/solvedac/config";
 import { setSiteSetting } from "./settings";
@@ -115,14 +116,20 @@ function deletionLooksSafe(total: number, toDelete: number, remoteSize: number):
 
 async function reconcileLinks(report: ReconcileReport): Promise<void> {
 	// 로컬 연동을 먼저 읽어 두면, 읽는 사이 새로 생긴 연동을 잘못 지우지 않는다.
-	const localRows: LocalLink[] = await db
-		.select({
-			userId: solvedacLinks.userId,
-			accountId: users.solvedacAccountId,
-			handle: solvedacLinks.handle,
-		})
-		.from(solvedacLinks)
-		.innerJoin(users, eq(users.id, solvedacLinks.userId));
+	const localRows: LocalLink[] = (
+		await db
+			.select({
+				userId: solvedacLinks.userId,
+				contestId: users.contestId,
+				handle: solvedacLinks.handle,
+			})
+			.from(solvedacLinks)
+			.innerJoin(users, eq(users.id, solvedacLinks.userId))
+	).map((r) => ({
+		userId: r.userId,
+		accountId: r.contestId == null ? solvedacAccountIdFor(r.userId) : null,
+		handle: r.handle,
+	}));
 	const remote = await readRemoteLinks();
 	const localById = new Map(localRows.map((r) => [r.userId, r]));
 	for (const [accountId, link] of remote) {
