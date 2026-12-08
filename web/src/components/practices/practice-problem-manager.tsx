@@ -95,6 +95,7 @@ export function PracticeProblemManager({
 								<TableCell className="font-mono font-bold">{p.label}</TableCell>
 								<TableCell>
 									<ProblemTitleCell
+										problemId={p.problem.id}
 										href={`/problems/${p.problem.id}`}
 										title={p.problem.title}
 										problemType={p.problem.problemType as ProblemType}

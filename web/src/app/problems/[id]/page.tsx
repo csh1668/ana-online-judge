@@ -133,6 +133,8 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 							tier={problem.tier}
 							solvedacLinked={solvedacInfo.managed}
 							solvedacUnrated={solvedacInfo.givesNoRating}
+							problemId={problem.id}
+							solvedacProblemId={solvedacInfo.solvedacProblemId}
 							size="md"
 						/>
 						<h1 className="text-2xl font-bold tracking-tight">

@@ -184,6 +184,7 @@ export default async function ContestDetailPage({ params }: { params: Promise<{ 
 												<TableCell className="font-mono font-bold">{cp.label}</TableCell>
 												<TableCell>
 													<ProblemTitleCell
+														problemId={cp.problem.id}
 														href={
 															(isRegistered || isStaff) && status !== "finished"
 																? `/contests/${contestId}/problems/${cp.label}`

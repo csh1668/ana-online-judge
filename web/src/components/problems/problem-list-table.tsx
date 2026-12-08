@@ -139,6 +139,7 @@ export function ProblemListTable({
 							<TableCell className="font-mono text-muted-foreground">{numberCell}</TableCell>
 							<TableCell>
 								<ProblemTitleCell
+									problemId={problem.id}
 									href={`/problems/${problem.id}`}
 									title={problem.title}
 									problemType={problem.problemType}

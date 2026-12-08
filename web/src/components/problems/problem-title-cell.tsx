@@ -8,6 +8,8 @@ import type { ProblemType } from "@/db/schema";
 
 interface ProblemTitleCellProps {
 	href?: string;
+	/** 있으면 solved.ac 연동 배지를 누를 때 solved.ac 문제 페이지로 보낸다. */
+	problemId?: number;
 	title: string;
 	problemType: ProblemType;
 	judgeAvailable: boolean;
@@ -24,6 +26,7 @@ interface ProblemTitleCellProps {
 
 export function ProblemTitleCell({
 	href,
+	problemId,
 	title,
 	problemType,
 	judgeAvailable,
@@ -43,6 +46,7 @@ export function ProblemTitleCell({
 				tier={tier}
 				solvedacLinked={solvedacLinked}
 				solvedacUnrated={solvedacUnrated}
+				problemId={problemId}
 				size="sm"
 			/>
 			{href ? (
