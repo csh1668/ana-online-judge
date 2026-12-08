@@ -79,7 +79,7 @@ export async function reapplyTagsForActiveProblems(key: string): Promise<number>
 				.where(eq(solvedacProblems.problemId, r.problemId))
 				.for("update")
 				.limit(1);
-			if (!locked || locked.state !== "active") return;
+			if (locked?.state !== "active") return;
 			await applyMappedTags(tx, r.problemId, locked.tagKeys);
 			applied++;
 		});

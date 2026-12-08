@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { problems, siteSettings, solvedacProblems } from "@/db/schema";
 import { enqueue } from "@/lib/queue/rating-queue";
@@ -26,7 +26,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type ProblemChange = Extract<ChangeItem, { type: "problem" }>;
 type AccountChange = Extract<ChangeItem, { type: "account" }>;
 
-const RUN_BUDGET_MS = 90_000;
+const RUN_BUDGET_MS = 60_000;
 
 let lastRunAt = 0;
 let feedRunning = false;
@@ -56,7 +56,13 @@ async function maybeRunFeedSyncInner(): Promise<void> {
 		// 표시를 먼저 지워야 읽는 도중 도착한 새 요청이 사라지지 않는다.
 		await redis.del(FEED_REQUEST_KEY);
 		lastRunAt = Date.now();
-		const r = await runFeedSync();
+		let r: Awaited<ReturnType<typeof runFeedSync>>;
+		try {
+			r = await runFeedSync();
+		} catch (e) {
+			await requestFeedSync().catch(() => {});
+			throw e;
+		}
 		// 시간 예산으로 끊겼으면 바로 이어서 읽도록 표시를 다시 남긴다.
 		if (r.hasMore) await requestFeedSync();
 	} finally {
@@ -87,7 +93,7 @@ export async function runFeedSync(): Promise<{
 		await applyChangesPage(page.changes, page.cursor);
 		applied += page.changes.length;
 		const stuck = page.hasMore && page.cursor <= cursor;
-		cursor = page.cursor;
+		cursor = Math.max(cursor, page.cursor);
 		if (!page.hasMore) return { applied, cursor, hasMore: false };
 		if (stuck) {
 			console.error("[solvedac] feed cursor did not advance; stopping at", cursor);
@@ -114,6 +120,8 @@ export async function applyChangesPage(changes: ChangeItem[], nextCursor: number
 			.onConflictDoUpdate({
 				target: siteSettings.key,
 				set: { value: String(nextCursor), updatedAt: new Date() },
+				// 커서는 앞으로만 움직인다.
+				setWhere: sql`${siteSettings.value} !~ '^[0-9]+$' OR ${siteSettings.value}::bigint < ${nextCursor}`,
 			});
 	});
 	for (const problemId of new Set(tierChanged)) {
