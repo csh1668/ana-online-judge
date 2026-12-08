@@ -254,6 +254,7 @@ export async function getUserByUsername(username: string) {
 			rating: users.rating,
 			defaultSubmissionVisibility: users.defaultSubmissionVisibility,
 			createdAt: users.createdAt,
+			deletedAt: users.deletedAt,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
 			solvedacHandle: userDisplaySolvedacJoin.table.handle,

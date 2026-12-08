@@ -13,6 +13,7 @@ import { getSubmissions } from "@/actions/submissions";
 import { PageShell } from "@/components/layout/page-shell";
 import { ProfileProblemSetsSection } from "@/components/problem-sets/profile-problem-sets-section";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { getSessionInfo } from "@/lib/auth-utils";
 import { ImpersonateButton } from "./impersonate-button";
 import { ProfileHeader } from "./profile-header";
@@ -24,6 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ userName:
 	const { userName } = await params;
 	const user = await getUserByUsername(decodeURIComponent(userName));
 	if (!user) return { title: "사용자를 찾을 수 없습니다" };
+	if (user.deletedAt) return { title: "(탈퇴한 사용자) — AOJ" };
 	return { title: `${user.name} — AOJ` };
 }
 
@@ -40,6 +42,14 @@ export default async function ProfilePage({
 
 	const user = await getUserByUsername(decodeURIComponent(userName));
 	if (!user) notFound();
+
+	if (user.deletedAt) {
+		return (
+			<PageShell breadcrumb={[{ label: "프로필" }, { label: "(탈퇴한 사용자)" }]}>
+				<EmptyState>탈퇴한 사용자입니다.</EmptyState>
+			</PageShell>
+		);
+	}
 
 	const { userId, isAdmin } = await getSessionInfo();
 	const isOwner = userId === user.id;
