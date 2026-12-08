@@ -1,6 +1,7 @@
 import "server-only";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/redis-lock";
 import { maybeRunFeedSync } from "@/lib/services/solvedac-feed";
+import { maybeRefreshNoRating } from "@/lib/services/solvedac-no-rating";
 import { drainOutboxOnce } from "@/lib/services/solvedac-outbox-drain";
 import { runDailyReconcile } from "@/lib/services/solvedac-reconcile";
 import { isSolvedacEnabled } from "./config";
@@ -17,6 +18,9 @@ async function tick(): Promise<void> {
 	if (!isSolvedacEnabled()) return;
 	// 피드는 자체 락을 쓰고 아웃박스 전송을 막지 않도록 따로 돌린다.
 	void maybeRunFeedSync().catch((e) => console.error("[solvedac] feed sync failed:", e));
+	void maybeRefreshNoRating().catch((e) =>
+		console.error("[solvedac] no-rating refresh failed:", e)
+	);
 	if (running) return;
 	running = true;
 	let lock: Awaited<ReturnType<typeof acquireRedisLock>> = null;

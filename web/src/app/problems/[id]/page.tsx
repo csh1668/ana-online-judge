@@ -129,7 +129,14 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 						<span className="font-mono">#{problem.id}</span>
 					</div>
 					<div className="flex items-center gap-3">
-						<ProblemTierBadge tier={problem.tier} solvedacLinked={solvedacInfo.managed} size="md" />
+						<ProblemTierBadge
+							tier={problem.tier}
+							solvedacLinked={solvedacInfo.managed}
+							solvedacUnrated={solvedacInfo.givesNoRating}
+							problemId={problem.id}
+							solvedacProblemId={solvedacInfo.solvedacProblemId}
+							size="md"
+						/>
 						<h1 className="text-2xl font-bold tracking-tight">
 							<MarkdownRenderer content={display.title} inline />
 						</h1>

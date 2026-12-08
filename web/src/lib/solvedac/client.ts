@@ -204,6 +204,17 @@ export const solvedacClient = {
 		}
 		return res.tags;
 	},
+	/** 공개 문제 상세에서 레이팅 부여 여부만 읽는다. 파트너 피드에는 이 값이 없다. */
+	async getProblemNoRating(solvedacProblemId: number): Promise<boolean> {
+		const res = await request<{ givesNoRating?: unknown }>(
+			"GET",
+			`${SOLVEDAC_API_BASE}/problems/${solvedacProblemId}`
+		);
+		if (typeof res?.givesNoRating !== "boolean") {
+			throw new SolvedacError("transient", "MALFORMED_RESPONSE", 200);
+		}
+		return res.givesNoRating;
+	},
 	upsertProblems: (items: SolvedacProblemInput[]) =>
 		writeBatch<ProblemWriteResult>("/problems", { problems: items }),
 	removeProblems: (problemIds: string[]) =>

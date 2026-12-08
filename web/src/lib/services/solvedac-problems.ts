@@ -23,6 +23,12 @@ export function solvedacLinkedSelect() {
 	return sql<boolean>`EXISTS (SELECT 1 FROM ${solvedacProblems} sp WHERE sp.problem_id = ${problems.id} AND sp.state = 'active')`;
 }
 
+/** 목록 쿼리용 "solved.ac가 레이팅을 주지 않는 연동 문제" 식. 자격 증명이 없으면 false 리터럴이다. */
+export function solvedacUnratedSelect() {
+	if (!isSolvedacEnabled()) return sql<boolean>`false`;
+	return sql<boolean>`EXISTS (SELECT 1 FROM ${solvedacProblems} sp WHERE sp.problem_id = ${problems.id} AND sp.state = 'active' AND sp.gives_no_rating)`;
+}
+
 export type EligibilityResult = { ok: true } | { ok: false; reason: string };
 export type BulkLinkResult = { linked: number[]; skipped: { problemId: number; reason: string }[] };
 
@@ -121,6 +127,7 @@ export async function linkProblems(
 					linkedBy: adminUserId,
 					linkedAt: sql`now()`,
 					refusedCode: null,
+					noRatingCheckedAt: null,
 					updatedAt: sql`now()`,
 				},
 			});
@@ -239,14 +246,17 @@ export async function isSolvedacManaged(problemId: number): Promise<boolean> {
 
 export async function getSolvedacProblemInfo(
 	problemId: number
-): Promise<{ solvedacProblemId: number | null } | null> {
+): Promise<{ solvedacProblemId: number | null; givesNoRating: boolean } | null> {
 	const [row] = await db
 		.select({
 			state: solvedacProblems.state,
 			solvedacProblemId: solvedacProblems.solvedacProblemId,
+			givesNoRating: solvedacProblems.givesNoRating,
 		})
 		.from(solvedacProblems)
 		.where(eq(solvedacProblems.problemId, problemId))
 		.limit(1);
-	return row?.state === "active" ? { solvedacProblemId: row.solvedacProblemId } : null;
+	return row?.state === "active"
+		? { solvedacProblemId: row.solvedacProblemId, givesNoRating: row.givesNoRating }
+		: null;
 }

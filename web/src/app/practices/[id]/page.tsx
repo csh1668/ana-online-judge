@@ -114,6 +114,7 @@ export default async function PracticeDetailPage({ params }: { params: Promise<{
 												</span>
 												<div className="flex-1 min-w-0">
 													<ProblemTitleCell
+														problemId={pp.problem.id}
 														href={`/problems/${pp.problem.id}`}
 														title={pp.problem.title}
 														problemType={pp.problem.problemType}
@@ -125,6 +126,7 @@ export default async function PracticeDetailPage({ params }: { params: Promise<{
 														score={ps?.score}
 														tier={pp.problem.tier}
 														solvedacLinked={pp.problem.solvedacLinked}
+														solvedacUnrated={pp.problem.solvedacUnrated}
 													/>
 												</div>
 											</li>

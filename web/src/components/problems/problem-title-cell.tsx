@@ -8,6 +8,8 @@ import type { ProblemType } from "@/db/schema";
 
 interface ProblemTitleCellProps {
 	href?: string;
+	/** 있으면 solved.ac 연동 배지를 누를 때 solved.ac 문제 페이지로 보낸다. */
+	problemId?: number;
 	title: string;
 	problemType: ProblemType;
 	judgeAvailable: boolean;
@@ -19,10 +21,12 @@ interface ProblemTitleCellProps {
 	score?: number | null;
 	tier?: number; // 정수 티어. undefined면 Unrated(0)로 취급
 	solvedacLinked?: boolean;
+	solvedacUnrated?: boolean;
 }
 
 export function ProblemTitleCell({
 	href,
+	problemId,
 	title,
 	problemType,
 	judgeAvailable,
@@ -34,10 +38,17 @@ export function ProblemTitleCell({
 	score = null,
 	tier = 0,
 	solvedacLinked = false,
+	solvedacUnrated = false,
 }: ProblemTitleCellProps) {
 	return (
 		<div className="flex items-center gap-2 min-w-0">
-			<ProblemTierBadge tier={tier} solvedacLinked={solvedacLinked} size="sm" />
+			<ProblemTierBadge
+				tier={tier}
+				solvedacLinked={solvedacLinked}
+				solvedacUnrated={solvedacUnrated}
+				problemId={problemId}
+				size="sm"
+			/>
 			{href ? (
 				<Link
 					href={href}

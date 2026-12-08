@@ -12,7 +12,7 @@ import {
 	submissions,
 } from "@/db/schema";
 import { col } from "@/lib/db-helpers";
-import { solvedacLinkedSelect } from "@/lib/services/solvedac-problems";
+import { solvedacLinkedSelect, solvedacUnratedSelect } from "@/lib/services/solvedac-problems";
 
 type AdminContestsSort = "id" | "startTime";
 
@@ -120,6 +120,7 @@ export async function getContestById(id: number) {
 				useFullJudge: problems.useFullJudge,
 				tier: problems.tier,
 				solvedacLinked: solvedacLinkedSelect(),
+				solvedacUnrated: solvedacUnratedSelect(),
 			},
 		})
 		.from(contestProblems)

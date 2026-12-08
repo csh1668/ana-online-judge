@@ -124,11 +124,13 @@ export function tierColor(tier: number, kind: TierKind): string {
  * - problem + tier=-1 → "nr" (not ratable)
  * - problem 0..30 → "p{tier}" (테두리만 있는 문제용 아이콘)
  * - user 0..31 → 정수 그대로 사용
+ * - problem 1..30 + noRating → "u{tier}" (solved.ac가 레이팅을 주지 않는 문제, 점선 테두리)
  * - 범위 밖(예: user에서 -1 같은 비정상 값)은 unrated("p0" / "0")로 안전 폴백
  */
-export function tierIconFile(tier: number, kind: TierKind): string {
+export function tierIconFile(tier: number, kind: TierKind, noRating = false): string {
 	if (kind === "problem") {
 		if (tier === -1) return "nr";
+		if (noRating && tier >= 1 && tier <= 30) return `u${tier}`;
 		return tier >= 0 && tier <= 30 ? `p${tier}` : "p0";
 	}
 	if (tier < 0 || tier > 31) return "0";

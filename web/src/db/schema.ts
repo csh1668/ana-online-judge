@@ -1219,6 +1219,9 @@ export const solvedacProblems = pgTable(
 		sentHash: text("sent_hash"),
 		solvedacProblemId: integer("solvedac_problem_id"),
 		level: integer("level"),
+		// solved.ac 문제 상세의 givesNoRating. 피드에 없어 워커가 따로 받아 온다.
+		givesNoRating: boolean("gives_no_rating").notNull().default(false),
+		noRatingCheckedAt: timestamp("no_rating_checked_at"),
 		tagKeys: text("tag_keys").array().notNull().default(sql`'{}'::text[]`),
 		refusedCode: text("refused_code"),
 		updatedAt: timestamp("updated_at").defaultNow().notNull(),

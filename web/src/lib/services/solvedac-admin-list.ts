@@ -27,6 +27,7 @@ export type SolvedacAdminRow = {
 	refusedCode: string | null;
 	solvedacProblemId: number | null;
 	level: number | null;
+	givesNoRating: boolean | null;
 	linkedAt: Date | null;
 };
 
@@ -98,6 +99,7 @@ export async function listSolvedacAdminProblems(
 				refusedCode: solvedacProblems.refusedCode,
 				solvedacProblemId: solvedacProblems.solvedacProblemId,
 				level: solvedacProblems.level,
+				givesNoRating: solvedacProblems.givesNoRating,
 				linkedAt: solvedacProblems.linkedAt,
 			})
 			.from(problems)
