@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buildHeatmapGrid, kstDateString } from "@/lib/heatmap-grid";
 import type { HeatmapData } from "@/lib/services/user-stats";
 
 const CELL_SIZE = 13;
@@ -35,40 +36,17 @@ export function ProfileHeatmap({ data }: { data: HeatmapData }) {
 
 	const { cells, months } = useMemo(() => {
 		const map = new Map(data.map((d) => [d.date, d.count]));
-		const today = new Date();
-		const cells: { x: number; y: number; date: string; count: number }[] = [];
-
-		// 오늘이 항상 마지막 열에 오도록, 이번 주 일요일에서 52주 전을 시작일로 잡는다.
-		const start = new Date(today);
-		start.setDate(start.getDate() - start.getDay() - (WEEKS - 1) * 7);
-
-		const monthLabels: { label: string; x: number }[] = [];
-		let lastMonth = -1;
-
-		for (let week = 0; week < WEEKS; week++) {
-			for (let day = 0; day < DAYS; day++) {
-				const d = new Date(start);
-				d.setDate(d.getDate() + week * 7 + day);
-				if (d > today) continue;
-
-				const dateStr = d.toISOString().slice(0, 10);
-				const count = map.get(dateStr) ?? 0;
-				const x = week * (CELL_SIZE + CELL_GAP);
-				const y = day * (CELL_SIZE + CELL_GAP);
-
-				cells.push({ x, y, date: dateStr, count });
-
-				if (d.getMonth() !== lastMonth && day === 0) {
-					lastMonth = d.getMonth();
-					monthLabels.push({
-						label: `${d.getMonth() + 1}월`,
-						x,
-					});
-				}
-			}
-		}
-
-		return { cells, months: monthLabels };
+		// KST 기준 격자라 서버 렌더와 브라우저가 같은 칸·같은 날짜를 그린다.
+		const grid = buildHeatmapGrid(kstDateString(new Date()), WEEKS);
+		return {
+			cells: grid.cells.map((c) => ({
+				x: c.week * (CELL_SIZE + CELL_GAP),
+				y: c.day * (CELL_SIZE + CELL_GAP),
+				date: c.date,
+				count: map.get(c.date) ?? 0,
+			})),
+			months: grid.months.map((m) => ({ label: m.label, x: m.week * (CELL_SIZE + CELL_GAP) })),
+		};
 	}, [data]);
 
 	const svgWidth = WEEKS * (CELL_SIZE + CELL_GAP) + MONTH_LABEL_OVERHANG;

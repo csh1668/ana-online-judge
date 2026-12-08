@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserNameDisplay } from "@/components/user-name-display";
 import type { ExternalSite } from "@/db/schema";
+import { SITE_TIME_ZONE } from "@/lib/format-date";
 import type { UserStats } from "@/lib/services/user-stats";
 import { ConnectedHandlesCard } from "./connected-handles";
 
@@ -43,6 +44,8 @@ export function ProfileHeader({
 		year: "numeric",
 		month: "long",
 		day: "numeric",
+		// 서버(UTC)와 브라우저가 같은 날짜를 내도록 KST로 고정한다.
+		timeZone: SITE_TIME_ZONE,
 	}).format(user.createdAt);
 
 	return (
