@@ -12,7 +12,12 @@ import {
 	users,
 } from "@/db/schema";
 import { getSessionInfo } from "@/lib/auth-utils";
-import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
+import {
+	userDisplayAojRating,
+	userDisplayHandle,
+	userDisplayJoin,
+	userDisplaySolvedacJoin,
+} from "@/lib/db/user-display";
 import { col } from "@/lib/db-helpers";
 import { solvedacLinkedSelect } from "@/lib/services/solvedac-problems";
 
@@ -223,7 +228,9 @@ export async function getContestById(id: number) {
 				name: users.name,
 				mainExternalSite: users.mainExternalSite,
 				mainExternalRating: userDisplayHandle.rating,
+				aojRating: userDisplayAojRating,
 				solvedacTier: userDisplaySolvedacJoin.table.tier,
+				solvedacRating: userDisplaySolvedacJoin.table.rating,
 			},
 		})
 		.from(contestOperators)

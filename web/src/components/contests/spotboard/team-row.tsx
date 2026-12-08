@@ -219,7 +219,9 @@ export function TeamRow({
 								username: team.username,
 								mainExternalSite: team.mainExternalSite,
 								mainExternalRating: team.mainExternalRating,
+								aojRating: team.aojRating,
 								solvedacTier: team.solvedacTier,
+								solvedacRating: team.solvedacRating,
 							}}
 						/>
 					)}

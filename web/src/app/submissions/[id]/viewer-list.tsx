@@ -23,7 +23,9 @@ export function ViewerList({ viewers }: { viewers: ViewerRow[] }) {
 										username: v.username,
 										mainExternalSite: v.mainExternalSite,
 										mainExternalRating: v.mainExternalRating,
+										aojRating: v.aojRating,
 										solvedacTier: v.solvedacTier,
+										solvedacRating: v.solvedacRating,
 									}}
 								/>
 								<span className="text-xs text-muted-foreground">

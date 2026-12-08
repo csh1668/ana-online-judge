@@ -1,7 +1,12 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { contestOperators, contests, users } from "@/db/schema";
-import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
+import {
+	userDisplayAojRating,
+	userDisplayHandle,
+	userDisplayJoin,
+	userDisplaySolvedacJoin,
+} from "@/lib/db/user-display";
 
 export async function getContestOperators(contestId: number) {
 	return db
@@ -13,7 +18,9 @@ export async function getContestOperators(contestId: number) {
 				name: users.name,
 				mainExternalSite: users.mainExternalSite,
 				mainExternalRating: userDisplayHandle.rating,
+				aojRating: userDisplayAojRating,
 				solvedacTier: userDisplaySolvedacJoin.table.tier,
+				solvedacRating: userDisplaySolvedacJoin.table.rating,
 			},
 		})
 		.from(contestOperators)

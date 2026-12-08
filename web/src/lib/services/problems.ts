@@ -719,18 +719,22 @@ export async function getProblemById(
 					username: string | null;
 					mainExternalSite: ExternalSite | null;
 					mainExternalRating: number | null;
+					aojRating: number | null;
 					solvedacTier: number | null;
+					solvedacRating: number | null;
 				}[]
-			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemAuthors, problemAuthors.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)}, 'solvedacTier', ${col(solvedacLinks, solvedacLinks.tier)})) FROM ${tbl(problemAuthors)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemAuthors, problemAuthors.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} LEFT JOIN ${tbl(solvedacLinks)} ON ${col(solvedacLinks, solvedacLinks.userId)} = ${col(users, users.id)} WHERE ${col(problemAuthors, problemAuthors.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
+			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemAuthors, problemAuthors.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)}, 'aojRating', CASE WHEN ${col(users, users.contestId)} IS NULL THEN COALESCE(${col(users, users.rating)}, 0) END, 'solvedacTier', ${col(solvedacLinks, solvedacLinks.tier)}, 'solvedacRating', ${col(solvedacLinks, solvedacLinks.rating)})) FROM ${tbl(problemAuthors)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemAuthors, problemAuthors.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} LEFT JOIN ${tbl(solvedacLinks)} ON ${col(solvedacLinks, solvedacLinks.userId)} = ${col(users, users.id)} WHERE ${col(problemAuthors, problemAuthors.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
 			reviewers: sql<
 				{
 					name: string;
 					username: string | null;
 					mainExternalSite: ExternalSite | null;
 					mainExternalRating: number | null;
+					aojRating: number | null;
 					solvedacTier: number | null;
+					solvedacRating: number | null;
 				}[]
-			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemReviewers, problemReviewers.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)}, 'solvedacTier', ${col(solvedacLinks, solvedacLinks.tier)})) FROM ${tbl(problemReviewers)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemReviewers, problemReviewers.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} LEFT JOIN ${tbl(solvedacLinks)} ON ${col(solvedacLinks, solvedacLinks.userId)} = ${col(users, users.id)} WHERE ${col(problemReviewers, problemReviewers.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
+			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemReviewers, problemReviewers.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)}, 'aojRating', CASE WHEN ${col(users, users.contestId)} IS NULL THEN COALESCE(${col(users, users.rating)}, 0) END, 'solvedacTier', ${col(solvedacLinks, solvedacLinks.tier)}, 'solvedacRating', ${col(solvedacLinks, solvedacLinks.rating)})) FROM ${tbl(problemReviewers)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemReviewers, problemReviewers.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} LEFT JOIN ${tbl(solvedacLinks)} ON ${col(solvedacLinks, solvedacLinks.userId)} = ${col(users, users.id)} WHERE ${col(problemReviewers, problemReviewers.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
 			referenceCodePath: problems.referenceCodePath,
 			maxScore: problems.maxScore,
 			createdAt: problems.createdAt,

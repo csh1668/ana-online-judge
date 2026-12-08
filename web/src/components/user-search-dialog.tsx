@@ -21,7 +21,9 @@ export type UserSearchResult = {
 	name: string;
 	mainExternalSite: ExternalSite | null;
 	mainExternalRating: number | null;
+	aojRating: number | null;
 	solvedacTier: number | null;
+	solvedacRating: number | null;
 };
 
 interface UserSearchDialogProps {
@@ -166,7 +168,9 @@ export function UserSearchDialog({
 														username: u.username,
 														mainExternalSite: u.mainExternalSite,
 														mainExternalRating: u.mainExternalRating,
+														aojRating: u.aojRating,
 														solvedacTier: u.solvedacTier,
+														solvedacRating: u.solvedacRating,
 													}}
 												/>
 											</div>
@@ -177,7 +181,9 @@ export function UserSearchDialog({
 														username: u.username,
 														mainExternalSite: u.mainExternalSite,
 														mainExternalRating: u.mainExternalRating,
+														aojRating: u.aojRating,
 														solvedacTier: u.solvedacTier,
+														solvedacRating: u.solvedacRating,
 													}}
 												/>
 											</div>

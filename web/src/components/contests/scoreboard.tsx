@@ -177,7 +177,9 @@ export function Scoreboard({
 												username: entry.username,
 												mainExternalSite: entry.mainExternalSite,
 												mainExternalRating: entry.mainExternalRating,
+												aojRating: entry.aojRating,
 												solvedacTier: entry.solvedacTier,
+												solvedacRating: entry.solvedacRating,
 											}}
 											withLink
 										/>

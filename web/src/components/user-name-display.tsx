@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { TierBadge } from "@/components/tier/tier-badge";
+import { UserTierBadge } from "@/components/tier/user-tier-badge";
 import type { ExternalSite } from "@/db/schema";
 import { styleFor } from "@/lib/external-sites/styles";
 import { cn } from "@/lib/utils";
@@ -10,7 +10,9 @@ export type UserNameDisplayUser = {
 	username: string;
 	mainExternalSite: ExternalSite | null;
 	mainExternalRating: number | null;
+	aojRating: number | null;
 	solvedacTier: number | null;
+	solvedacRating: number | null;
 };
 
 export type UserNameDisplayProps = {
@@ -24,15 +26,20 @@ export function UserNameDisplay({ user, withLink = false, className }: UserNameD
 		? styleFor(user.mainExternalSite, user.mainExternalRating)
 		: null;
 	const name = renderName(user.name, style, className);
-	const content =
-		user.solvedacTier === null ? (
-			name
-		) : (
-			<span className="inline-flex items-center gap-1">
-				<TierBadge tier={user.solvedacTier} kind="user" size="sm" />
-				{name}
-			</span>
-		);
+	const hasIcon = user.aojRating !== null || user.solvedacTier !== null;
+	const content = hasIcon ? (
+		<span className="inline-flex items-center gap-1">
+			<UserTierBadge
+				aojRating={user.aojRating}
+				solvedacTier={user.solvedacTier}
+				solvedacRating={user.solvedacRating}
+				size="sm"
+			/>
+			{name}
+		</span>
+	) : (
+		name
+	);
 	if (!withLink) return content;
 	return (
 		<Link href={`/profile/${user.username}`} className="hover:underline">

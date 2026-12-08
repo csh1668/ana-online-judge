@@ -8,6 +8,8 @@ export type RankingItem = {
 	name: string;
 	avatarUrl: string | null;
 	solvedacTier: number | null;
+	solvedacRating: number | null;
+	aojRating: number;
 	solvedCount: number;
 	submissionCount: number;
 	acceptRate: string;
@@ -54,6 +56,8 @@ export async function getUserRanking(options?: {
 				u.name AS "name",
 				u.avatar_url AS "avatarUrl",
 				sl.tier AS "solvedacTier",
+				sl.rating AS "solvedacRating",
+				COALESCE(u.rating, 0)::int AS "aojRating",
 				COALESCE(ss.solved_count, 0)::int AS "solvedCount",
 				COALESCE(aus.submission_count, 0)::int AS "submissionCount",
 				CASE

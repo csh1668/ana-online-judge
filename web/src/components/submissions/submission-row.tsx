@@ -81,7 +81,9 @@ export function SubmissionRow({
 							username: submission.userUsername,
 							mainExternalSite: submission.userMainExternalSite,
 							mainExternalRating: submission.userMainExternalRating,
+							aojRating: submission.userAojRating,
 							solvedacTier: submission.userSolvedacTier,
+							solvedacRating: submission.userSolvedacRating,
 						}}
 						withLink
 					/>
