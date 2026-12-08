@@ -13,11 +13,43 @@ type ConnectedHandle = {
 	rating: number | null;
 };
 
-export function ConnectedHandlesCard({ handles }: { handles: ConnectedHandle[] }) {
-	if (handles.length === 0) return null;
+type SolvedacHandle = {
+	handle: string;
+	tier: number | null;
+};
+
+export function ConnectedHandlesCard({
+	handles,
+	solvedac,
+}: {
+	handles: ConnectedHandle[];
+	solvedac: SolvedacHandle | null;
+}) {
+	if (handles.length === 0 && solvedac === null) return null;
 	return (
 		<div className="space-y-1">
 			<ul className="space-y-1">
+				{solvedac !== null && (
+					<li className="flex items-center gap-2 text-sm">
+						<span className="text-muted-foreground">solved.ac:</span>
+						<a
+							href={`https://solved.ac/profile/${encodeURIComponent(solvedac.handle)}`}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="hover:underline"
+						>
+							<UserNameDisplay
+								user={{
+									name: solvedac.handle,
+									username: solvedac.handle,
+									mainExternalSite: null,
+									mainExternalRating: null,
+									solvedacTier: solvedac.tier,
+								}}
+							/>
+						</a>
+					</li>
+				)}
 				{handles.map((h) => (
 					<li key={h.provider} className="flex items-center gap-2 text-sm">
 						<span className="text-muted-foreground">{SITE_LABELS[h.provider]}:</span>

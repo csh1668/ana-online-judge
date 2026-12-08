@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { parseSessionUserId } from "@/lib/auth-utils";
 import { getSolvedacConfig, SOLVEDAC_AUTHORIZE_URL } from "@/lib/solvedac/config";
@@ -8,15 +8,17 @@ export const dynamic = "force-dynamic";
 
 const COOKIE = "solvedac_oauth";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
 	const config = getSolvedacConfig();
 	if (!config) return new NextResponse(null, { status: 404 });
 
 	const session = await auth();
 	const userId = parseSessionUserId(session);
-	if (userId === null) return NextResponse.redirect(new URL("/login", request.url));
+	if (userId === null) return NextResponse.redirect(new URL("/login", config.redirectUri));
 	if (session?.user?.impersonator || session?.user?.contestId) {
-		return NextResponse.redirect(new URL("/settings?solvedac_error=NOT_ALLOWED", request.url));
+		return NextResponse.redirect(
+			new URL("/settings?solvedac_error=NOT_ALLOWED", config.redirectUri)
+		);
 	}
 
 	const state = createOAuthState();

@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { parseSessionUserId } from "@/lib/auth-utils";
 import { ensureSolvedacAccountId, saveSolvedacLink } from "@/lib/services/solvedac-accounts";
-import { requestFeedSync } from "@/lib/services/solvedac-feed";
+import { syncFeedNow } from "@/lib/services/solvedac-feed";
 import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { getSolvedacConfig } from "@/lib/solvedac/config";
 
@@ -36,14 +36,15 @@ function safeEqual(a: string, b: string): boolean {
 	return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
 
-function finish(request: NextRequest, query: string): NextResponse {
-	const res = NextResponse.redirect(new URL(`/settings?${query}`, request.url));
+/** 리버스 프록시 뒤에서는 request.url이 내부 주소(0.0.0.0:3000)라서, 공개 주소는 등록된 콜백 주소에서 얻는다. */
+function finish(publicBase: string, query: string): NextResponse {
+	const res = NextResponse.redirect(new URL(`/settings?${query}`, publicBase));
 	res.cookies.delete({ name: COOKIE, path: "/api/solvedac/link" });
 	return res;
 }
 
-const fail = (request: NextRequest, code: string) =>
-	finish(request, `solvedac_error=${encodeURIComponent(code)}`);
+const fail = (publicBase: string, code: string) =>
+	finish(publicBase, `solvedac_error=${encodeURIComponent(code)}`);
 
 async function completeLink(userId: number, code: string, verifier: string, redirectUri: string) {
 	const accountId = await ensureSolvedacAccountId(userId);
@@ -61,7 +62,8 @@ async function completeLink(userId: number, code: string, verifier: string, redi
 	}
 	if (!result.linkedUser) return "UNKNOWN";
 	await saveSolvedacLink(userId, result.linkedUser.handle);
-	await requestFeedSync().catch(() => {});
+	// 티어·레이팅은 연동 응답에 없고 변경 피드로만 오므로, 설정 화면으로 돌아가기 전에 한 번 읽는다.
+	await syncFeedNow(5000).catch(() => {});
 	return null;
 }
 
@@ -82,19 +84,21 @@ export async function GET(request: NextRequest) {
 		!state ||
 		!safeEqual(stored.state, state)
 	) {
-		return fail(request, "STATE_MISMATCH");
+		return fail(config.redirectUri, "STATE_MISMATCH");
 	}
-	if (params.get("error")) return fail(request, "DENIED");
-	if (!code) return fail(request, "STATE_MISMATCH");
-	if (session?.user?.impersonator || session?.user?.contestId) return fail(request, "NOT_ALLOWED");
+	if (params.get("error")) return fail(config.redirectUri, "DENIED");
+	if (!code) return fail(config.redirectUri, "STATE_MISMATCH");
+	if (session?.user?.impersonator || session?.user?.contestId)
+		return fail(config.redirectUri, "NOT_ALLOWED");
 
 	try {
 		const err = await completeLink(userId, code, stored.verifier, config.redirectUri);
-		if (err) return fail(request, err);
-		return finish(request, "solvedac=linked");
+		if (err) return fail(config.redirectUri, err);
+		return finish(config.redirectUri, "solvedac=linked");
 	} catch (e) {
-		if (e instanceof SolvedacError && e.kind === "conflict") return fail(request, e.code);
+		if (e instanceof SolvedacError && e.kind === "conflict")
+			return fail(config.redirectUri, e.code);
 		console.error("solved.ac link failed", e instanceof SolvedacError ? e.code : "unexpected");
-		return fail(request, "UNKNOWN");
+		return fail(config.redirectUri, "UNKNOWN");
 	}
 }
