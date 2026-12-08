@@ -20,14 +20,14 @@ async function computeProblemStats(problemId: number, maxScore: number): Promise
 				AND s.verdict NOT IN ('pending', 'judging')
 		),
 		first_full AS (
-			SELECT user_id, min(created_at) AS at
+			SELECT DISTINCT ON (user_id) user_id, created_at AS at, id
 			FROM s
 			WHERE COALESCE(score, 0) >= ${maxScore}
-			GROUP BY user_id
+			ORDER BY user_id, created_at, id
 		)
 		SELECT
 			count(*)::int AS accepted,
-			round(avg((SELECT count(*) FROM s WHERE s.user_id = f.user_id AND s.created_at <= f.at)), 2)::text AS avg_tries
+			round(avg((SELECT count(*) FROM s WHERE s.user_id = f.user_id AND (s.created_at, s.id) <= (f.at, f.id))), 2)::text AS avg_tries
 		FROM first_full f
 	`);
 	const row = res[0];

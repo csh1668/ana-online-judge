@@ -141,8 +141,14 @@ export async function unlinkProblems(problemIds: number[]): Promise<{ unlinked: 
 	for (const problemId of unlinked) {
 		await deleteOutbox("problem_upsert", `problem:${problemId}`);
 		await enqueueProblemRemove(problemId);
-		await runNow({ kind: "recomputeProblemTier", problemId });
-		await runNow({ kind: "recomputeProblemTags", problemId });
+	}
+	for (const problemId of unlinked) {
+		try {
+			await runNow({ kind: "recomputeProblemTier", problemId });
+			await runNow({ kind: "recomputeProblemTags", problemId });
+		} catch (err) {
+			console.error(`[solvedac] recompute after unlink failed for problem ${problemId}`, err);
+		}
 	}
 	return { unlinked };
 }
