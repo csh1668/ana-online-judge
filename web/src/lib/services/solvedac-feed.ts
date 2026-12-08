@@ -48,6 +48,36 @@ export async function requestFeedSync(): Promise<void> {
 	await redis.set(FEED_REQUEST_KEY, "1", "EX", 3600);
 }
 
+/**
+ * 연동 직후처럼 사용자가 결과를 바로 봐야 할 때 피드를 한 번 즉시 읽는다.
+ * 다른 곳에서 읽는 중이면 다음 실행을 요청만 해 둔다. timeoutMs가 지나면 기다리지 않고 돌아가며,
+ * 읽기는 뒤에서 마저 끝난다.
+ */
+export async function syncFeedNow(timeoutMs: number): Promise<void> {
+	const lock = await acquireRedisLock(FEED_LOCK_KEY, FEED_LOCK_TTL_SEC);
+	if (!lock) {
+		await requestFeedSync();
+		return;
+	}
+	const run = (async () => {
+		try {
+			const r = await runFeedSync();
+			if (r.hasMore) await requestFeedSync();
+		} catch (e) {
+			await requestFeedSync().catch(() => {});
+			throw e;
+		} finally {
+			await releaseRedisLock(lock).catch(() => {});
+		}
+	})().catch((e) => console.error("[solvedac] immediate feed sync failed:", e));
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<void>((resolve) => {
+		timer = setTimeout(resolve, timeoutMs);
+	});
+	await Promise.race([run, timeout]);
+	clearTimeout(timer);
+}
+
 export async function maybeRunFeedSync(): Promise<void> {
 	if (feedRunning) return;
 	feedRunning = true;
