@@ -26,20 +26,21 @@ export function UserNameDisplay({ user, withLink = false, className }: UserNameD
 		? styleFor(user.mainExternalSite, user.mainExternalRating)
 		: null;
 	const name = renderName(user.name, style, className);
-	const hasIcon = user.aojRating !== null || user.solvedacTier !== null;
-	const content = hasIcon ? (
-		<span className="inline-flex items-center gap-1">
-			<UserTierBadge
-				aojRating={user.aojRating}
-				solvedacTier={user.solvedacTier}
-				solvedacRating={user.solvedacRating}
-				size="sm"
-			/>
-			{name}
-		</span>
-	) : (
-		name
-	);
+	// 이름 목록에서는 solved.ac 연동 사용자만 티어 아이콘을 붙인다(AOJ 티어는 프로필 상단에만).
+	const content =
+		user.solvedacTier !== null ? (
+			<span className="inline-flex items-center gap-1">
+				<UserTierBadge
+					aojRating={null}
+					solvedacTier={user.solvedacTier}
+					solvedacRating={user.solvedacRating}
+					size="sm"
+				/>
+				{name}
+			</span>
+		) : (
+			name
+		);
 	if (!withLink) return content;
 	return (
 		<Link href={`/profile/${user.username}`} className="hover:underline">
