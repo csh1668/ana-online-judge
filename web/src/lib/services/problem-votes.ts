@@ -3,10 +3,14 @@ import { db } from "@/db";
 import { algorithmTags, problems, problemVotes, problemVoteTags, users } from "@/db/schema";
 import { VOTES_PAGE_SIZE } from "@/lib/constants/votes";
 import { userSolvedProblemSql } from "./solved-clause";
+import { isSolvedacManaged } from "./solvedac-problems";
 
 export type VoteCheckResult =
 	| { ok: true }
-	| { ok: false; reason: "not_solved" | "in_active_contest" | "problem_not_found" };
+	| {
+			ok: false;
+			reason: "not_solved" | "in_active_contest" | "problem_not_found" | "solvedac_managed";
+	  };
 
 /**
  * 해당 사용자가 이 문제를 "푼 문제"로 인정받는지 확인한다.
@@ -38,6 +42,7 @@ export async function isProblemInActiveContest(problemId: number): Promise<boole
 
 /**
  * 사용자가 해당 문제에 투표할 수 있는지 검증한다.
+ * - solved.ac가 난이도를 관리하는 연동 문제는 admin 포함 차단.
  * - 문제 AC 경험 필수. admin은 AC 면제.
  * - 그 문제가 **현재 진행 중인** 컨테스트에 포함되어 있으면 차단 (admin도 동일).
  * - 컨테스트 종료 후엔 자유.
@@ -56,6 +61,7 @@ export async function checkCanVote(
 		.where(eq(problems.id, problemId))
 		.limit(1);
 	if (!problem) return { ok: false, reason: "problem_not_found" };
+	if (await isSolvedacManaged(problemId)) return { ok: false, reason: "solvedac_managed" };
 
 	const inActiveContest =
 		precomputed?.inActiveContest ?? (await isProblemInActiveContest(problemId));

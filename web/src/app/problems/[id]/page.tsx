@@ -10,6 +10,7 @@ import { isProblemFavorited } from "@/actions/problem-favorites";
 import { getProblemRanking, getProblemStats } from "@/actions/problem-stats";
 import { getProblemVotesData } from "@/actions/problem-votes";
 import { getProblemById, getProblemTestcaseCount } from "@/actions/problems";
+import { getSolvedacProblemInfoAction } from "@/actions/solvedac";
 import { getSubmissions, getUserProblemStatuses } from "@/actions/submissions";
 import { auth } from "@/auth";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
@@ -77,6 +78,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 		rankingsResult,
 		userStatus,
 		votePanelData,
+		solvedacInfo,
 		testcaseCountResult,
 		favorited,
 		languageInfos,
@@ -105,6 +107,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 		}),
 		currentUserId ? getUserProblemStatuses([problemId], currentUserId) : Promise.resolve(new Map()),
 		getProblemVotesData(problemId),
+		getSolvedacProblemInfoAction(problemId),
 		problem.useFullJudge ? getProblemTestcaseCount(problem.id) : Promise.resolve(0),
 		currentUserId ? isProblemFavorited(problemId) : Promise.resolve(false),
 		getActiveLanguageEditorInfos(),
@@ -220,6 +223,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 			currentUserId={currentUserId}
 			isAdmin={isAdmin}
 			votePanelData={votePanelData}
+			solvedacInfo={solvedacInfo}
 			confirmedTags={votePanelData.confirmedTags}
 			breadcrumbItems={[{ label: "문제", href: "/problems" }, { label: display.title }]}
 			languages={languageInfos}

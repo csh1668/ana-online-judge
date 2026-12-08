@@ -147,6 +147,8 @@ export function TierVotePanel({ problemId, currentTier, tierUpdatedAt, data }: T
 				return "진행 중인 대회의 문제입니다. 대회 종료 후 투표할 수 있습니다.";
 			case "problem_not_found":
 				return "문제를 찾을 수 없습니다.";
+			case "solvedac_managed":
+				return "이 문제의 난이도는 solved.ac에서 관리됩니다.";
 		}
 	})();
 

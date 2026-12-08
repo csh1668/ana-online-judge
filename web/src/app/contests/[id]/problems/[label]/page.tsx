@@ -10,6 +10,7 @@ import {
 import { getProblemRanking, getProblemStats } from "@/actions/problem-stats";
 import { getProblemVotesData } from "@/actions/problem-votes";
 import { getProblemById, getProblemTestcaseCount } from "@/actions/problems";
+import { getSolvedacProblemInfoAction } from "@/actions/solvedac";
 import { getSubmissions, getUserProblemStatuses } from "@/actions/submissions";
 import { ProblemDetailClient } from "@/app/problems/[id]/problem-detail-client";
 import { auth } from "@/auth";
@@ -107,6 +108,7 @@ export default async function ContestProblemPage({
 		rankingsResult,
 		userStatus,
 		votePanelData,
+		solvedacInfo,
 		testcaseCountResult,
 		languageInfos,
 		languageLabels,
@@ -142,6 +144,7 @@ export default async function ContestProblemPage({
 			? getUserProblemStatuses([problem.id], currentUserId, contestId)
 			: Promise.resolve(new Map()),
 		getProblemVotesData(problem.id),
+		getSolvedacProblemInfoAction(problem.id),
 		problem.useFullJudge ? getProblemTestcaseCount(problem.id) : Promise.resolve(0),
 		getActiveLanguageEditorInfos(),
 		getLanguageLabelMapAction(),
@@ -230,6 +233,7 @@ export default async function ContestProblemPage({
 			currentUserId={currentUserId}
 			isAdmin={isAdmin}
 			contestId={contestId}
+			solvedacInfo={solvedacInfo}
 			votePanelData={hideOthers ? { ...votePanelData, confirmedTags: [] } : votePanelData}
 			confirmedTags={hideOthers ? [] : votePanelData.confirmedTags}
 			languages={languageInfos}
