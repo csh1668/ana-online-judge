@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { solvedacProblemUrl } from "@/lib/solvedac/problem-url";
+import { solvedacContributionsUrl } from "@/lib/solvedac/problem-url";
 
 interface SolvedacManagedNoticeProps {
 	problemId: number;
@@ -19,7 +19,7 @@ export function SolvedacManagedNotice({
 				<CardAction>
 					<Button asChild variant="outline" size="sm">
 						<a
-							href={solvedacProblemUrl(problemId, solvedacProblemId)}
+							href={solvedacContributionsUrl(problemId, solvedacProblemId)}
 							target="_blank"
 							rel="noopener noreferrer"
 						>
