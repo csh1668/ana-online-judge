@@ -43,7 +43,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 				<PageHeader title="설정" />
 				<CardContent>
 					<h3 className="text-sm font-semibold mb-3">프로필</h3>
-					<ProfileForm initial={{ name: user.name, bio: user.bio, avatarUrl: user.avatarUrl }} />
+					<ProfileForm initial={{ name: user.name, bio: user.bio }} />
 				</CardContent>
 			</Card>
 			<Card>

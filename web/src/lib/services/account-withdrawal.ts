@@ -28,6 +28,7 @@ import {
 	cleanupWorkshopForWithdrawnUser,
 	runWithdrawalStep,
 } from "@/lib/services/account-withdrawal-workshop";
+import { deleteUserAvatarObjects } from "@/lib/services/avatars";
 import { enqueueAccountRemoval } from "@/lib/services/solvedac-accounts";
 import { deleteOutbox } from "@/lib/services/solvedac-outbox";
 import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
@@ -159,7 +160,7 @@ async function anonymizeUser(userId: number): Promise<void> {
 }
 
 /**
- * 탈퇴자의 외부 전송 기록·창작마당·플레이그라운드를 정리한다. 다시 실행해도 안전하다.
+ * 탈퇴자의 외부 전송 기록·창작마당·플레이그라운드·프로필 사진 파일을 정리한다. 다시 실행해도 안전하다.
  * 각 단계의 실패는 기록만 하고 다음 단계로 넘어간다(탈퇴 자체는 이미 성립).
  * 활성 계정의 작업물을 실수로 지우지 않도록 탈퇴 처리된 계정에서만 동작한다.
  */
@@ -184,6 +185,7 @@ export async function cleanupWithdrawnUserData(userId: number): Promise<void> {
 	await runWithdrawalStep("playground cleanup", { userId }, () =>
 		cleanupPlaygroundForWithdrawnUser(userId)
 	);
+	await runWithdrawalStep("avatar cleanup", { userId }, () => deleteUserAvatarObjects(userId));
 }
 
 export async function withdrawUser(userId: number): Promise<void> {

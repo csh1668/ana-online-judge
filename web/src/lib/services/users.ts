@@ -279,7 +279,8 @@ export async function getUserByUsername(username: string) {
 
 export async function updateUserProfile(
 	userId: number,
-	data: { name?: string; bio?: string | null; avatarUrl?: string | null }
+	// 프로필 사진은 업로드로만 바꾼다(services/avatars.ts).
+	data: { name?: string; bio?: string | null }
 ) {
 	const [updated] = await db
 		.update(users)

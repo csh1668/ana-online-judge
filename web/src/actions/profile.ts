@@ -63,11 +63,7 @@ export async function getMainExternalSite(userId: number) {
 	return row?.main ?? null;
 }
 
-export async function updateProfile(data: {
-	name?: string;
-	bio?: string | null;
-	avatarUrl?: string | null;
-}) {
+export async function updateProfile(data: { name?: string; bio?: string | null }) {
 	const { session, userId } = await requireAuth();
 	const result = await updateUserProfileService(userId, data);
 	revalidatePath("/settings");

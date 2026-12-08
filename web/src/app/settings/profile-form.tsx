@@ -13,18 +13,15 @@ import { useToast } from "@/hooks/use-toast";
 interface InitialProfile {
 	name: string;
 	bio: string | null;
-	avatarUrl: string | null;
 }
 
 export function ProfileForm({ initial }: { initial: InitialProfile }) {
 	const { update: updateSession } = useSession();
 	const [name, setName] = useState(initial.name);
 	const [bio, setBio] = useState(initial.bio ?? "");
-	const [avatarUrl, setAvatarUrl] = useState(initial.avatarUrl ?? "");
 	const [saved, setSaved] = useState({
 		name: initial.name,
 		bio: initial.bio ?? "",
-		avatarUrl: initial.avatarUrl ?? "",
 	});
 	const [isPending, startTransition] = useTransition();
 	const { toast } = useToast();
@@ -32,15 +29,10 @@ export function ProfileForm({ initial }: { initial: InitialProfile }) {
 	useEffect(() => {
 		setName(initial.name);
 		setBio(initial.bio ?? "");
-		setAvatarUrl(initial.avatarUrl ?? "");
-		setSaved({
-			name: initial.name,
-			bio: initial.bio ?? "",
-			avatarUrl: initial.avatarUrl ?? "",
-		});
-	}, [initial.name, initial.bio, initial.avatarUrl]);
+		setSaved({ name: initial.name, bio: initial.bio ?? "" });
+	}, [initial.name, initial.bio]);
 
-	const dirty = name !== saved.name || bio !== saved.bio || avatarUrl !== saved.avatarUrl;
+	const dirty = name !== saved.name || bio !== saved.bio;
 
 	const handleSubmit = (e: React.FormEvent) => {
 		e.preventDefault();
@@ -54,19 +46,13 @@ export function ProfileForm({ initial }: { initial: InitialProfile }) {
 			return;
 		}
 		const nextBio = bio.trim() || null;
-		const nextAvatarUrl = avatarUrl.trim() || null;
 		startTransition(async () => {
 			try {
-				await updateProfile({
-					name: trimmedName,
-					bio: nextBio,
-					avatarUrl: nextAvatarUrl,
-				});
-				await updateSession({ name: trimmedName, avatarUrl: nextAvatarUrl });
-				setSaved({ name: trimmedName, bio: nextBio ?? "", avatarUrl: nextAvatarUrl ?? "" });
+				await updateProfile({ name: trimmedName, bio: nextBio });
+				await updateSession({ name: trimmedName });
+				setSaved({ name: trimmedName, bio: nextBio ?? "" });
 				setName(trimmedName);
 				setBio(nextBio ?? "");
-				setAvatarUrl(nextAvatarUrl ?? "");
 				toast({ title: "저장됨", description: "프로필이 변경됐어요." });
 			} catch (error) {
 				console.error("updateProfile error", error);
@@ -88,15 +74,6 @@ export function ProfileForm({ initial }: { initial: InitialProfile }) {
 					value={name}
 					onChange={(e) => setName(e.target.value)}
 					placeholder="이름을 입력하세요"
-				/>
-			</div>
-			<div className="space-y-1.5">
-				<Label htmlFor="profile-avatar">프로필 사진 URL</Label>
-				<Input
-					id="profile-avatar"
-					value={avatarUrl}
-					onChange={(e) => setAvatarUrl(e.target.value)}
-					placeholder="https://..."
 				/>
 			</div>
 			<div className="space-y-1.5">
