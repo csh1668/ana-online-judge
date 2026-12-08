@@ -6,6 +6,7 @@ import {
 	makeAcceptRateStatsSubquery,
 	makeCanonicalSolverStatsSubquery,
 } from "@/lib/services/solved-clause";
+import { solvedacLinkedSelect } from "@/lib/services/solvedac-problems";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -114,6 +115,7 @@ export interface ProblemByTierRow {
 	useFullJudge: boolean;
 	isPublic: boolean;
 	tier: number;
+	solvedacLinked: boolean;
 	submissionCount: number;
 	effectiveSubmissions: number;
 	solvedUsers: number;
@@ -181,6 +183,7 @@ export async function listProblemsByTier(
 			useFullJudge: problems.useFullJudge,
 			isPublic: problems.isPublic,
 			tier: problems.tier,
+			solvedacLinked: solvedacLinkedSelect(),
 			submissionCount: sql<number>`COALESCE(${statsSq.totalSubmissions}, 0)`,
 			effectiveSubmissions: sql<number>`COALESCE(${statsSq.effectiveSubmissions}, 0)`,
 			solvedUsers: sql<number>`COALESCE(${statsSq.solvedUsers}, 0)`,

@@ -17,7 +17,7 @@ import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { FavoriteStarButton } from "@/components/problems/favorite-star-button";
 import { LanguageSwitcherClient } from "@/components/problems/language-switcher-client";
 import { ProblemTypeBadges } from "@/components/problems/problem-type-badges";
-import { TierBadge } from "@/components/tier/tier-badge";
+import { ProblemTierBadge } from "@/components/tier/problem-tier-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -129,7 +129,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 						<span className="font-mono">#{problem.id}</span>
 					</div>
 					<div className="flex items-center gap-3">
-						<TierBadge tier={problem.tier} kind="problem" size="md" />
+						<ProblemTierBadge tier={problem.tier} solvedacLinked={solvedacInfo.managed} size="md" />
 						<h1 className="text-2xl font-bold tracking-tight">
 							<MarkdownRenderer content={display.title} inline />
 						</h1>

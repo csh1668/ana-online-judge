@@ -14,6 +14,7 @@ import {
 import { getSessionInfo } from "@/lib/auth-utils";
 import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import { col } from "@/lib/db-helpers";
+import { solvedacLinkedSelect } from "@/lib/services/solvedac-problems";
 
 type AdminContestsSort = "id" | "startTime";
 
@@ -206,6 +207,7 @@ export async function getContestById(id: number) {
 				hasSubtasks: problems.hasSubtasks,
 				useFullJudge: problems.useFullJudge,
 				tier: problems.tier,
+				solvedacLinked: solvedacLinkedSelect(),
 			},
 		})
 		.from(contestProblems)

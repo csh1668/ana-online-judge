@@ -33,6 +33,7 @@ interface PracticeProblemRow {
 		hasSubtasks: boolean;
 		useFullJudge?: boolean;
 		tier?: number;
+		solvedacLinked?: boolean;
 	};
 }
 
@@ -101,6 +102,7 @@ export function PracticeProblemManager({
 										hasSubtasks={p.problem.hasSubtasks}
 										useFullJudge={p.problem.useFullJudge}
 										tier={p.problem.tier}
+										solvedacLinked={p.problem.solvedacLinked}
 									/>
 								</TableCell>
 								<TableCell className="text-right tabular-nums">{p.problem.maxScore}</TableCell>

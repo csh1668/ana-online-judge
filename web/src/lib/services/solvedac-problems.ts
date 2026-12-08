@@ -17,6 +17,12 @@ import { enqueueAllStandingsForProblem } from "./solvedac-standings";
 
 export { loadProblemPayload };
 
+/** 목록 쿼리용 "solved.ac 연동 문제" 식. 자격 증명이 없으면 false 리터럴이다. */
+export function solvedacLinkedSelect() {
+	if (!isSolvedacEnabled()) return sql<boolean>`false`;
+	return sql<boolean>`EXISTS (SELECT 1 FROM ${solvedacProblems} sp WHERE sp.problem_id = ${problems.id} AND sp.state = 'active')`;
+}
+
 export type EligibilityResult = { ok: true } | { ok: false; reason: string };
 export type BulkLinkResult = { linked: number[]; skipped: { problemId: number; reason: string }[] };
 

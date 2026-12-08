@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getProblems } from "@/actions/problems";
+import { isSolvedacEnabledAction } from "@/actions/solvedac";
 import { getUserProblemStatuses } from "@/actions/submissions";
 import { auth } from "@/auth";
 import { PageHeader } from "@/components/layout/page-header";
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 type Sort = GetProblemsSort;
-type Filter = "all" | "unsolved" | "solved" | "wrong" | "new" | "favorite";
+type Filter = "all" | "unsolved" | "solved" | "wrong" | "new" | "favorite" | "solvedac";
 
 export default async function ProblemsPage({
 	searchParams,
@@ -51,6 +52,8 @@ export default async function ProblemsPage({
 	});
 	const totalPages = Math.ceil(total / LIMIT);
 
+	const solvedacEnabled = await isSolvedacEnabledAction();
+
 	const userProblemStatuses = userId
 		? await getUserProblemStatuses(
 				problems.map((p) => p.id),
@@ -82,7 +85,7 @@ export default async function ProblemsPage({
 				<CardContent>
 					<div className="mb-4 flex items-center justify-between gap-2">
 						<Suspense>
-							<ProblemFilterTabs isLoggedIn={!!userId} />
+							<ProblemFilterTabs isLoggedIn={!!userId} solvedacEnabled={solvedacEnabled} />
 						</Suspense>
 					</div>
 

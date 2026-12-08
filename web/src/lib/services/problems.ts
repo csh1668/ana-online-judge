@@ -38,6 +38,7 @@ import { deleteOutbox } from "@/lib/services/solvedac-outbox";
 import {
 	enqueueProblemRemove,
 	getLinkState,
+	solvedacLinkedSelect,
 	syncSolvedacProblem,
 } from "@/lib/services/solvedac-problems";
 import { enqueueAllStandingsForProblem } from "@/lib/services/solvedac-standings";
@@ -430,7 +431,7 @@ export async function getProblems(
 				search?: string;
 				sort?: GetProblemsSort;
 				order?: SortOrder;
-				filter?: "all" | "unsolved" | "solved" | "wrong" | "new" | "favorite";
+				filter?: "all" | "unsolved" | "solved" | "wrong" | "new" | "favorite" | "solvedac";
 				userId?: number;
 				includeUnavailable?: boolean;
 				sourceId?: number;
@@ -605,6 +606,10 @@ export async function getProblems(
 		}
 	}
 
+	if (filter === "solvedac") {
+		conditions.push(solvedacLinkedSelect());
+	}
+
 	const whereCondition = conditions.length > 0 ? and(...conditions) : undefined;
 
 	let orderBy: SQL;
@@ -657,6 +662,7 @@ export async function getProblems(
 			hasSubtasks: problems.hasSubtasks,
 			useFullJudge: problems.useFullJudge,
 			tier: problems.tier,
+			solvedacLinked: solvedacLinkedSelect(),
 			authorNames: sql<
 				string[]
 			>`COALESCE((SELECT array_agg(COALESCE(${col(users, users.name)}, ${col(problemAuthors, problemAuthors.externalName)})) FROM ${tbl(problemAuthors)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemAuthors, problemAuthors.userId)} WHERE ${col(problemAuthors, problemAuthors.problemId)} = ${col(problems, problems.id)}), ARRAY[]::text[])`,

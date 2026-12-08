@@ -38,3 +38,8 @@ export async function unlinkMySolvedacAction(): Promise<void> {
 	await unlinkSolvedacAccount(userId);
 	revalidatePath("/settings");
 }
+
+/** 문제 목록의 "solved.ac 연동" 필터 노출 여부. */
+export async function isSolvedacEnabledAction(): Promise<boolean> {
+	return isSolvedacEnabled();
+}

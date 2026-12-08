@@ -2,7 +2,7 @@ import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { ProblemTypeBadges } from "@/components/problems/problem-type-badges";
-import { TierBadge } from "@/components/tier/tier-badge";
+import { ProblemTierBadge } from "@/components/tier/problem-tier-badge";
 import { Badge } from "@/components/ui/badge";
 import type { ProblemType } from "@/db/schema";
 
@@ -17,7 +17,8 @@ interface ProblemTitleCellProps {
 	isPublic?: boolean;
 	isSolved?: boolean;
 	score?: number | null;
-	tier?: number; // 새 prop: 정수 티어. undefined면 Unrated(0)로 취급
+	tier?: number; // 정수 티어. undefined면 Unrated(0)로 취급
+	solvedacLinked?: boolean;
 }
 
 export function ProblemTitleCell({
@@ -32,10 +33,11 @@ export function ProblemTitleCell({
 	isSolved = false,
 	score = null,
 	tier = 0,
+	solvedacLinked = false,
 }: ProblemTitleCellProps) {
 	return (
 		<div className="flex items-center gap-2 min-w-0">
-			<TierBadge tier={tier} kind="problem" size="sm" />
+			<ProblemTierBadge tier={tier} solvedacLinked={solvedacLinked} size="sm" />
 			{href ? (
 				<Link
 					href={href}
