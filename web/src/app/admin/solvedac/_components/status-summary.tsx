@@ -8,6 +8,7 @@ const KIND_LABEL: Record<keyof SolvedacStatus["byKind"], string> = {
 	problem_remove: "문제 해제",
 	standing: "풀이 현황",
 	account_remove: "계정 연동 해제",
+	account_upsert: "계정 이름",
 };
 
 function Item({ label, children }: { label: string; children: React.ReactNode }) {

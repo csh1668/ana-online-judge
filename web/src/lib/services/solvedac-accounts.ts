@@ -2,9 +2,13 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { solvedacLinks, users } from "@/db/schema";
-import { parseSolvedacAccountId, solvedacAccountIdFor } from "@/lib/solvedac/account-id";
+import {
+	parseSolvedacAccountId,
+	solvedacAccountIdFor,
+	solvedacDisplayName,
+} from "@/lib/solvedac/account-id";
 import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
-import { enqueueOutbox } from "./solvedac-outbox";
+import { deleteOutbox, enqueueOutbox } from "./solvedac-outbox";
 
 export async function ensureSolvedacAccountId(userId: number): Promise<string | null> {
 	const [user] = await db
@@ -56,6 +60,22 @@ export async function deleteSolvedacLink(userId: number): Promise<void> {
 
 export async function enqueueAccountRemoval(accountId: string, userId: number): Promise<void> {
 	await enqueueOutbox("account_remove", `account:${userId}`, accountId);
+	await deleteOutbox("account_upsert", `account:${userId}`);
+}
+
+/** 연동된 일반 계정이면 solved.ac에 표시 이름을 보내도록 적재한다. 아니면 아무것도 하지 않는다. */
+export async function enqueueAccountUpsert(userId: number): Promise<void> {
+	const [row] = await db
+		.select({ username: users.username, name: users.name, contestId: users.contestId })
+		.from(solvedacLinks)
+		.innerJoin(users, eq(users.id, solvedacLinks.userId))
+		.where(eq(solvedacLinks.userId, userId))
+		.limit(1);
+	if (!row || row.contestId != null) return;
+	await enqueueOutbox("account_upsert", `account:${userId}`, {
+		accountId: solvedacAccountIdFor(userId),
+		displayName: solvedacDisplayName(row.username, row.name),
+	});
 }
 
 export async function getSolvedacLink(

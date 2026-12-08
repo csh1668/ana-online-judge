@@ -64,7 +64,7 @@ export default async function RankingPage({
 													<AvatarFallback className="text-xs">{initials}</AvatarFallback>
 												</Avatar>
 												<UserTierBadge
-													aojRating={item.aojRating}
+													aojRating={null}
 													solvedacTier={item.solvedacTier}
 													solvedacRating={item.solvedacRating}
 													size="sm"

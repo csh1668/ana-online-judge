@@ -2,7 +2,11 @@ import { timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { parseSessionUserId } from "@/lib/auth-utils";
-import { ensureSolvedacAccountId, saveSolvedacLink } from "@/lib/services/solvedac-accounts";
+import {
+	enqueueAccountUpsert,
+	ensureSolvedacAccountId,
+	saveSolvedacLink,
+} from "@/lib/services/solvedac-accounts";
 import { syncFeedNow } from "@/lib/services/solvedac-feed";
 import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { getSolvedacConfig } from "@/lib/solvedac/config";
@@ -62,6 +66,9 @@ async function completeLink(userId: number, code: string, verifier: string, redi
 	}
 	if (!result.linkedUser) return "UNKNOWN";
 	await saveSolvedacLink(userId, result.linkedUser.handle);
+	await enqueueAccountUpsert(userId).catch((e) =>
+		console.error("[solvedac] account upsert enqueue failed", e)
+	);
 	// 티어·레이팅은 연동 응답에 없고 변경 피드로만 오므로, 설정 화면으로 돌아가기 전에 한 번 읽는다.
 	await syncFeedNow(5000).catch(() => {});
 	return null;

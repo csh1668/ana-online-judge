@@ -5,7 +5,11 @@ import { type SolvedacOutboxKind, solvedacOutbox } from "@/db/schema";
 import { getLastRateLimitRemaining, SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { problemPayloadHash } from "@/lib/solvedac/payloads";
 import { backoffMs } from "@/lib/solvedac/response";
-import type { SolvedacProblemInput, SolvedacStandingInput } from "@/lib/solvedac/types";
+import type {
+	AccountUpsertInput,
+	SolvedacProblemInput,
+	SolvedacStandingInput,
+} from "@/lib/solvedac/types";
 import { markProblemRefused, markProblemSent } from "./solvedac-problems";
 
 const BATCH_LIMIT = 100;
@@ -19,10 +23,13 @@ const KIND_ORDER: SolvedacOutboxKind[] = [
 	"problem_upsert",
 	"problem_remove",
 	"account_remove",
+	"account_upsert",
 	"standing",
 ];
 /** 기록 거절(PROBLEM_NOT_FOUND 등)을 이만큼 재시도한 뒤에는 실패로 돌려 관리자 화면에 보인다. */
 const STANDING_RETRY_CAP = 10;
+/** 삭제 중인 계정(ACCOUNT_BEING_REMOVED) 거절을 이만큼 재시도한 뒤에는 실패로 돌린다. */
+const ACCOUNT_UPSERT_RETRY_CAP = 10;
 
 interface DrainCtx {
 	deadline: number;
@@ -96,6 +103,15 @@ function decideAccountRemove(_row: Row, r: Result): Outcome {
 		: backoff(r);
 }
 
+function decideAccountUpsert(row: Row, r: Result): Outcome {
+	if (r.status !== "refused") return { t: "delete" };
+	const code = errCode(r);
+	if (code === "ACCOUNT_BEING_REMOVED") {
+		return row.attempts + 1 >= ACCOUNT_UPSERT_RETRY_CAP ? { t: "fail", code } : backoff(r);
+	}
+	return { t: "fail", code };
+}
+
 const HANDLERS: Record<SolvedacOutboxKind, Handler> = {
 	problem_upsert: {
 		send: (rows) => solvedacClient.upsertProblems(rows.map(upsertPayload)),
@@ -120,6 +136,12 @@ const HANDLERS: Record<SolvedacOutboxKind, Handler> = {
 		rowKey: (row) => row.payload as string,
 		resultKey: (r) => r.accountId ?? "",
 		decide: decideAccountRemove,
+	},
+	account_upsert: {
+		send: (rows) => solvedacClient.upsertAccounts(rows.map((r) => r.payload as AccountUpsertInput)),
+		rowKey: (row) => (row.payload as AccountUpsertInput).accountId,
+		resultKey: (r) => r.accountId ?? "",
+		decide: decideAccountUpsert,
 	},
 };
 
@@ -240,6 +262,17 @@ async function sendBatch(handler: Handler, rows: Row[], ctx: DrainCtx): Promise<
 	}
 }
 
+/** 삭제 대기 중인 계정의 이름 갱신은 보내지 않고 지운다(삭제 뒤에 계정이 되살아나면 안 된다). */
+async function dropAccountUpsertsOfRemovedAccounts(): Promise<void> {
+	await db.execute(sql`
+		DELETE FROM ${solvedacOutbox} s
+		WHERE s.kind = 'account_upsert' AND EXISTS (
+			SELECT 1 FROM ${solvedacOutbox} a
+			WHERE a.kind = 'account_remove'
+				AND lower(a.payload #>> '{}') = lower(s.payload->>'accountId')
+		)`);
+}
+
 /** 삭제 대기 중인 계정의 기록은 삭제된 사용자의 것이므로 보내지 않고 지운다. */
 async function dropStandingsOfRemovedAccounts(): Promise<void> {
 	await db.execute(sql`
@@ -277,6 +310,7 @@ export async function drainOutboxOnce(
 	for (const kind of KIND_ORDER) {
 		if (ctx.stopped || Date.now() >= ctx.deadline) break;
 		if (kind === "standing") await dropStandingsOfRemovedAccounts();
+		if (kind === "account_upsert") await dropAccountUpsertsOfRemovedAccounts();
 		const rows = await dueRows(kind);
 		if (rows.length === 0) continue;
 		const r = await sendBatch(HANDLERS[kind], rows, ctx);

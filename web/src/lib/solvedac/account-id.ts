@@ -10,3 +10,16 @@ export function parseSolvedacAccountId(accountId: string): number | null {
 	const n = Number(accountId);
 	return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
+
+const DISPLAY_NAME_MAX = 128;
+
+/**
+ * solved.ac에 보낼 표시 이름. 구글 가입 계정(`google_`로 시작하는 username)은 이름(name)을 쓴다.
+ * 비어 있으면 null.
+ */
+export function solvedacDisplayName(username: string | null, name: string | null): string | null {
+	const u = (username ?? "").trim();
+	const raw = u.toLowerCase().startsWith("google_") ? (name ?? "").trim() : u;
+	if (raw === "") return null;
+	return Array.from(raw).slice(0, DISPLAY_NAME_MAX).join("").trim() || null;
+}

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."solvedac_outbox_kind" ADD VALUE 'account_upsert';

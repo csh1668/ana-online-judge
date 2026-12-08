@@ -5,7 +5,13 @@ import { type SolvedacOutboxKind, solvedacOutbox } from "@/db/schema";
 
 export type OutboxKind = SolvedacOutboxKind;
 
-const ALL_KINDS: OutboxKind[] = ["problem_upsert", "problem_remove", "standing", "account_remove"];
+const ALL_KINDS: OutboxKind[] = [
+	"problem_upsert",
+	"problem_remove",
+	"standing",
+	"account_remove",
+	"account_upsert",
+];
 
 export async function enqueueOutbox(
 	kind: OutboxKind,

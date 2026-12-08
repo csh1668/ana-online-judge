@@ -56,6 +56,17 @@ export interface AccountWriteResult {
 	error: WriteError | null;
 }
 
+export interface AccountUpsertInput {
+	accountId: string;
+	displayName: string | null;
+}
+
+export interface AccountUpsertResult {
+	accountId: string;
+	status: "created" | "updated" | "unchanged" | "removed" | "refused";
+	error: WriteError | null;
+}
+
 export interface LinkResult {
 	accountId: string;
 	status: "linked" | "unlinked" | "unchanged";
