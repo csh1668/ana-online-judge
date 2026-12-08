@@ -11,6 +11,7 @@ import { generateTempPassword } from "@/lib/auth-utils";
 import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import { col, tbl } from "@/lib/db-helpers";
 import { enqueueAccountRemoval } from "@/lib/services/solvedac-accounts";
+import { deleteOutbox } from "@/lib/services/solvedac-outbox";
 
 type AdminUsersSort = "id" | "createdAt" | "rating" | "submissionCount";
 
@@ -199,7 +200,12 @@ export async function deleteUser(userId: number, currentUserId: number) {
 	await db.delete(users).where(eq(users.id, userId));
 
 	if (target?.solvedacAccountId) {
-		await enqueueAccountRemoval(target.solvedacAccountId, userId);
+		try {
+			await deleteOutbox("standing", `standing:${userId}:%`);
+			await enqueueAccountRemoval(target.solvedacAccountId, userId);
+		} catch (err) {
+			console.error("[solvedac] account removal enqueue failed", { userId, err });
+		}
 	}
 
 	return { success: true };

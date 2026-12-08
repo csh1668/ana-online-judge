@@ -380,7 +380,11 @@ export async function updateProblem(
 		data.maxScore !== existing.maxScore &&
 		linkState === "active"
 	) {
-		await enqueueAllStandingsForProblem(id);
+		try {
+			await enqueueAllStandingsForProblem(id);
+		} catch (err) {
+			console.error("[solvedac] enqueueAllStandingsForProblem failed", { id, err });
+		}
 	}
 
 	return updatedProblem;
