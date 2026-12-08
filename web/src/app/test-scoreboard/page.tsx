@@ -28,6 +28,7 @@ export default function TestScoreboardPage() {
 				username: "ana",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Seoul National University",
 			},
 			{
@@ -36,6 +37,7 @@ export default function TestScoreboardPage() {
 				username: "202102659",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "KAIST",
 			},
 			{
@@ -44,6 +46,7 @@ export default function TestScoreboardPage() {
 				username: "alphateam",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Yonsei University",
 			},
 			{
@@ -52,6 +55,7 @@ export default function TestScoreboardPage() {
 				username: "betasquad",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "POSTECH",
 			},
 			{
@@ -60,6 +64,7 @@ export default function TestScoreboardPage() {
 				username: "gammaforce",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Hanyang University",
 			},
 			{
@@ -68,6 +73,7 @@ export default function TestScoreboardPage() {
 				username: "deltacoders",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Korea University",
 			},
 			{
@@ -76,6 +82,7 @@ export default function TestScoreboardPage() {
 				username: "epsilondev",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Sungkyunkwan University",
 			},
 			{
@@ -84,6 +91,7 @@ export default function TestScoreboardPage() {
 				username: "zetahackers",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Sogang University",
 			},
 			{
@@ -92,6 +100,7 @@ export default function TestScoreboardPage() {
 				username: "etaprogrammers",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Ewha Womans University",
 			},
 			{
@@ -100,6 +109,7 @@ export default function TestScoreboardPage() {
 				username: "thetabytes",
 				mainExternalSite: null,
 				mainExternalRating: null,
+				solvedacTier: null,
 				group: "Kyung Hee University",
 			},
 		],

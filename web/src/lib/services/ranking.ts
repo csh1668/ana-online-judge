@@ -7,6 +7,7 @@ export type RankingItem = {
 	username: string;
 	name: string;
 	avatarUrl: string | null;
+	solvedacTier: number | null;
 	solvedCount: number;
 	submissionCount: number;
 	acceptRate: string;
@@ -52,6 +53,7 @@ export async function getUserRanking(options?: {
 				u.username,
 				u.name AS "name",
 				u.avatar_url AS "avatarUrl",
+				sl.tier AS "solvedacTier",
 				COALESCE(ss.solved_count, 0)::int AS "solvedCount",
 				COALESCE(aus.submission_count, 0)::int AS "submissionCount",
 				CASE
@@ -65,6 +67,7 @@ export async function getUserRanking(options?: {
 			FROM users u
 			LEFT JOIN ${userAcceptStatsSql()} aus ON aus.user_id = u.id
 			LEFT JOIN solve_stats ss ON ss.user_id = u.id
+			LEFT JOIN solvedac_links sl ON sl.user_id = u.id
 			WHERE u.contest_id IS NULL
 				AND u.is_active = true
 			ORDER BY "solvedCount" DESC, "submissionCount" ASC

@@ -11,7 +11,7 @@ import {
 	type Verdict,
 } from "@/db/schema";
 import { validateContestSubmission } from "@/lib/contest-validation";
-import { userDisplayHandle, userDisplayJoin } from "@/lib/db/user-display";
+import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import type { JudgePriority } from "@/lib/judge-priority";
 import { SYSTEM_JOB_PRIORITY } from "@/lib/judge-priority";
 import { pushStandardJudgeJob } from "@/lib/judge-queue";
@@ -218,6 +218,7 @@ export async function getSubmissions(options?: {
 				userUsername: users.username,
 				userMainExternalSite: users.mainExternalSite,
 				userMainExternalRating: userDisplayHandle.rating,
+				userSolvedacTier: userDisplaySolvedacJoin.table.tier,
 				language: submissions.language,
 				verdict: submissions.verdict,
 				executionTime: submissions.executionTime,
@@ -236,6 +237,7 @@ export async function getSubmissions(options?: {
 			.innerJoin(problems, eq(submissions.problemId, problems.id))
 			.innerJoin(users, eq(submissions.userId, users.id))
 			.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+			.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 			.leftJoin(
 				contestProblems,
 				and(
@@ -286,6 +288,7 @@ export async function getSubmissionById(id: number) {
 			userUsername: users.username,
 			userMainExternalSite: users.mainExternalSite,
 			userMainExternalRating: userDisplayHandle.rating,
+			userSolvedacTier: userDisplaySolvedacJoin.table.tier,
 			code: submissions.code,
 			language: submissions.language,
 			verdict: submissions.verdict,
@@ -309,6 +312,7 @@ export async function getSubmissionById(id: number) {
 		.innerJoin(problems, eq(submissions.problemId, problems.id))
 		.innerJoin(users, eq(submissions.userId, users.id))
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.leftJoin(
 			contestProblems,
 			and(

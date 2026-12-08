@@ -50,12 +50,14 @@ interface ProblemDetailClientProps {
 		username: string | null;
 		mainExternalSite: ExternalSite | null;
 		mainExternalRating: number | null;
+		solvedacTier: number | null;
 	}[];
 	reviewers: {
 		name: string;
 		username: string | null;
 		mainExternalSite: ExternalSite | null;
 		mainExternalRating: number | null;
+		solvedacTier: number | null;
 	}[];
 	sources: { problemNumber: string | null; segments: { id: number; name: string }[] }[];
 	stats: ProblemStats;
@@ -189,6 +191,7 @@ export function ProblemDetailClient({
 			username: string | null;
 			mainExternalSite: ExternalSite | null;
 			mainExternalRating: number | null;
+			solvedacTier: number | null;
 		}[]
 	) =>
 		people.map((p, i) => {
@@ -211,6 +214,7 @@ export function ProblemDetailClient({
 							username: p.username,
 							mainExternalSite: p.mainExternalSite,
 							mainExternalRating: p.mainExternalRating,
+							solvedacTier: p.solvedacTier,
 						}}
 						withLink
 					/>

@@ -8,7 +8,7 @@ import {
 	workshopProblems,
 } from "@/db/schema";
 import { generateTempPassword } from "@/lib/auth-utils";
-import { userDisplayHandle, userDisplayJoin } from "@/lib/db/user-display";
+import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import { col, tbl } from "@/lib/db-helpers";
 
 type AdminUsersSort = "id" | "createdAt" | "rating" | "submissionCount";
@@ -208,9 +208,11 @@ export async function searchUsers(query: string, limit: number = 20) {
 			name: users.name,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			solvedacTier: userDisplaySolvedacJoin.table.tier,
 		})
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(or(ilike(users.username, searchTerm), ilike(users.name, searchTerm)))
 		.limit(limit);
 }
@@ -228,9 +230,12 @@ export async function getUserByUsername(username: string) {
 			createdAt: users.createdAt,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			solvedacHandle: userDisplaySolvedacJoin.table.handle,
+			solvedacTier: userDisplaySolvedacJoin.table.tier,
 		})
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(eq(users.username, username))
 		.limit(1);
 
