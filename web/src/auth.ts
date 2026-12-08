@@ -239,11 +239,23 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 			}
 			// 로그인 직후가 아니면 주기적으로 DB에서 계정 상태를 재확인 (대리 로그인 시에도 token.id는 관리자 본인)
 			if (!user && shouldRecheckSession(token.checkedAt as number | undefined, Date.now())) {
-				const [row] = await db
-					.select({ isActive: users.isActive, deletedAt: users.deletedAt })
-					.from(users)
-					.where(eq(users.id, Number(token.id)))
-					.limit(1);
+				// id 없는 토큰(로그인 시 DB 행을 못 찾은 경우)은 사용할 수 없는 세션이므로 무효화
+				const userId = Number(token.id);
+				if (!token.id || Number.isNaN(userId)) {
+					return null;
+				}
+				let row: { isActive: boolean | null; deletedAt: Date | null } | undefined;
+				try {
+					[row] = await db
+						.select({ isActive: users.isActive, deletedAt: users.deletedAt })
+						.from(users)
+						.where(eq(users.id, userId))
+						.limit(1);
+				} catch (error) {
+					// 일시적 DB 오류로 정상 사용자를 로그아웃시키지 않는다. checkedAt을 갱신하지 않아 다음 호출에서 재시도
+					console.error("[auth] session recheck failed", error);
+					return token;
+				}
 				if (!row || row.isActive === false || row.deletedAt) {
 					return null;
 				}
