@@ -12,6 +12,7 @@ import type { ExternalSite, ProblemType } from "@/db/schema";
 import { useProblemLayout } from "@/hooks/use-problem-layout";
 import { JUDGE_PRIORITY_LABELS, type JudgePriority } from "@/lib/judge-priority";
 import type { LanguageEditorInfo } from "@/lib/languages";
+import type { ProblemLayoutMode } from "@/lib/problem-layout";
 import type { TagWithPath } from "@/lib/services/algorithm-tags";
 import type { ProblemStats } from "@/lib/services/problem-stats";
 import { AllSubmissions } from "./all-submissions";
@@ -80,6 +81,8 @@ interface ProblemDetailClientProps {
 	languages: LanguageEditorInfo[];
 	/** 언어 id → 표시 라벨 (삭제·비활성 언어 포함, 과거 제출 표시용). */
 	languageLabels: Record<string, string>;
+	/** 쿠키에 저장된 단일/분할 보기. 서버가 읽어 넘겨 첫 화면부터 맞게 그린다. */
+	initialLayoutMode: ProblemLayoutMode;
 	children: React.ReactNode;
 }
 
@@ -101,10 +104,11 @@ export function ProblemDetailClient({
 	breadcrumbItems,
 	languages,
 	languageLabels,
+	initialLayoutMode,
 	children: problemHeaderSlot,
 }: ProblemDetailClientProps) {
 	const router = useRouter();
-	const { mode, setMode, isNarrow } = useProblemLayout();
+	const { mode, setMode, isNarrow } = useProblemLayout(initialLayoutMode);
 	const [activeTab, setActiveTab] = useState("submit");
 	const [highlightSubmissionId, setHighlightSubmissionId] = useState<number | null>(null);
 

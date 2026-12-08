@@ -12,6 +12,7 @@ import * as adminBulkSubmissions from "./admin-submissions";
 import * as adminAlgorithmTags from "./algorithm-tags";
 import type { Endpoint } from "./api-types";
 import { NotFoundError } from "./api-types";
+import * as avatarsSvc from "./avatars";
 import * as adminContestParticipants from "./contest-participants";
 import * as adminContestProblems from "./contest-problems";
 import * as adminContests from "./contests";
@@ -815,17 +816,62 @@ export const endpoints: Endpoint[] = [
 		type: "json",
 		method: "PUT",
 		path: "users/:id/profile",
-		description: "Update user profile (name, bio, avatarUrl)",
+		description: "Update user profile (name, bio). Avatars use users/:id/avatar.",
 		body: z.object({
 			name: z.string().optional(),
 			bio: z.string().nullable().optional(),
-			avatarUrl: z.string().nullable().optional(),
 		}),
 		handler: async ({ pathParams, body }) =>
 			adminUsers.updateUserProfile(
 				parseInt(pathParams.id, 10),
 				body as Parameters<typeof adminUsers.updateUserProfile>[1]
 			),
+	},
+	{
+		type: "custom",
+		method: "POST",
+		path: "users/:id/avatar",
+		description:
+			"Set a user's avatar (FormData: file — JPEG/PNG/GIF/WebP ≤5MB, stored as 256x256 WebP)",
+		handler: async (request, pathParams) => {
+			const formData = await request.formData();
+			const file = formData.get("file");
+			if (!(file instanceof File)) {
+				return Response.json({ error: "file is required" }, { status: 400 });
+			}
+			const result = await avatarsSvc.setUserAvatar(
+				parseInt(pathParams.id, 10),
+				Buffer.from(await file.arrayBuffer())
+			);
+			return Response.json(result);
+		},
+	},
+	{
+		type: "json",
+		method: "DELETE",
+		path: "users/:id/avatar",
+		description: "Remove a user's avatar",
+		handler: async ({ pathParams }) => {
+			await avatarsSvc.removeUserAvatar(parseInt(pathParams.id, 10));
+			return { success: true };
+		},
+	},
+	{
+		type: "json",
+		method: "GET",
+		path: "avatars/external",
+		description: "List users whose avatar is still an external link (migration target)",
+		handler: async () => avatarsSvc.listExternalAvatarUsers(),
+	},
+	{
+		type: "json",
+		method: "POST",
+		path: "avatars/gc",
+		description: "Delete avatar objects no account uses (older than 1h). dryRun=true only counts.",
+		// z.coerce.boolean은 "false"도 true로 바꾸므로 문자열로 받는다.
+		query: z.object({ dryRun: z.enum(["true", "false"]).optional() }),
+		handler: async ({ query }) =>
+			avatarsSvc.gcAvatarObjects({ dryRun: (query as { dryRun?: string }).dryRun === "true" }),
 	},
 	{
 		type: "json",
@@ -843,7 +889,7 @@ export const endpoints: Endpoint[] = [
 		method: "POST",
 		path: "users/:id/withdrawal-cleanup",
 		description:
-			"Re-run cleanup (solved.ac removal, workshop, playground) for an already-withdrawn user",
+			"Re-run cleanup (solved.ac removal, workshop, playground, avatar files) for an already-withdrawn user",
 		handler: async ({ pathParams }) => {
 			await accountWithdrawal.cleanupWithdrawnUserData(parseInt(pathParams.id, 10));
 			return { success: true };

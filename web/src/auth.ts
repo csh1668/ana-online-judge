@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { contests, userExternalHandles, users } from "@/db/schema";
 import { shouldRecheckSession } from "@/lib/account/withdrawal-rules";
 import { isGoogleRegistrationOpen } from "@/lib/auth-utils";
+import { avatarKeyFromUrl } from "@/lib/avatar/keys";
 import { serverEnv } from "@/lib/env";
 import { clearImpersonationCookie, getImpersonationTarget } from "@/lib/impersonation";
 
@@ -233,7 +234,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 				if (typeof next.name === "string") {
 					token.name = next.name;
 				}
-				if (next.avatarUrl === null || typeof next.avatarUrl === "string") {
+				// 업로드한 사진 URL(또는 삭제)만 받는다. 외부 링크는 세션에도 넣지 않는다.
+				if (next.avatarUrl === null || avatarKeyFromUrl(next.avatarUrl) !== null) {
 					token.avatarUrl = next.avatarUrl;
 				}
 			}

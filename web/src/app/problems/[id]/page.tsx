@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import type { LanguageCode } from "@/db/schema";
+import { getProblemLayoutMode } from "@/lib/problem-layout-server";
 import { resolveDisplay } from "@/lib/utils/translations";
 import { ProblemDetailClient } from "./problem-detail-client";
 
@@ -201,8 +202,11 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 		</div>
 	);
 
+	const initialLayoutMode = await getProblemLayoutMode();
+
 	return (
 		<ProblemDetailClient
+			initialLayoutMode={initialLayoutMode}
 			problem={{
 				id: problem.id,
 				title: display.title,

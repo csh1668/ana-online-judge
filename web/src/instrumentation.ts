@@ -57,6 +57,9 @@ export async function register() {
 			console.info("[instrumentation] external handle sync cron registered (Mon 04:00 KST)");
 			registerSolvedacCron(cron);
 			console.info("[instrumentation] solved.ac reconcile cron registered (04:30 KST)");
+			const { runAvatarGc } = await import("./lib/cron/avatar-gc");
+			cron.schedule("0 5 * * *", runAvatarGc, { timezone: "Asia/Seoul" });
+			console.info("[instrumentation] avatar GC cron registered (05:00 KST)");
 		}
 	}
 }
