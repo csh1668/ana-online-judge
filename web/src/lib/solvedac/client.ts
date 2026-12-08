@@ -1,10 +1,6 @@
 import "server-only";
 
-import {
-	SOLVEDAC_API_BASE,
-	SOLVEDAC_OJ_ID,
-	type SolvedacConfig,
-} from "./config";
+import { SOLVEDAC_API_BASE, SOLVEDAC_OJ_ID, type SolvedacConfig } from "./config";
 import { classifyResponse, type ResponseClass } from "./response";
 import type {
 	AccountWriteResult,
@@ -77,20 +73,20 @@ function buildUrl(url: string, query?: RequestOptions["query"]): string {
 }
 
 function requireConfig(): SolvedacConfig {
-	const config = requireConfig();
-		throw new SolvedacError("forbidden", "NOT_CONFIGURED", 0, "solved.ac 연동이 설정되지 않았습니다.");
-	}
-	return config;
-}
-
-async function request<T>(method: string, url: string, opts: RequestOptions = {}): Promise<T> {
-	const config = requireConfig();
+	const config = getSolvedacConfig();
+	if (!config) {
 		throw new SolvedacError(
 			"forbidden",
 			"NOT_CONFIGURED",
 			0,
 			"solved.ac 연동이 설정되지 않았습니다."
 		);
+	}
+	return config;
+}
+
+async function request<T>(method: string, url: string, opts: RequestOptions = {}): Promise<T> {
+	const config = requireConfig();
 
 	const headers: Record<string, string> = {
 		"x-client-id": config.clientId,
@@ -203,12 +199,6 @@ export const solvedacClient = {
 		redirectUri: string;
 	}): Promise<{ accessToken: string }> {
 		const config = requireConfig();
-			throw new SolvedacError(
-				"forbidden",
-				"NOT_CONFIGURED",
-				0,
-				"solved.ac 연동이 설정되지 않았습니다."
-			);
 		const res = await request<{ access_token?: string }>("POST", `${OAUTH_BASE}/token`, {
 			form: {
 				grant_type: "authorization_code",
@@ -227,12 +217,6 @@ export const solvedacClient = {
 
 	async revokeToken(token: string): Promise<void> {
 		const config = requireConfig();
-			throw new SolvedacError(
-				"forbidden",
-				"NOT_CONFIGURED",
-				0,
-				"solved.ac 연동이 설정되지 않았습니다."
-			);
 		await request<unknown>("POST", `${OAUTH_BASE}/revoke`, {
 			form: { token, client_id: config.clientId, client_secret: config.clientSecret },
 			allowEmptyBody: true,
