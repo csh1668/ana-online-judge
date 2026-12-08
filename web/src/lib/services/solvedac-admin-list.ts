@@ -61,6 +61,20 @@ export function parseSolvedacAdminFilter(params: {
 	};
 }
 
+/** 클라이언트가 보낸 필터를 화이트리스트로 다시 검증한다. */
+export function sanitizeSolvedacAdminFilter(input: unknown): SolvedacAdminFilter {
+	const f = (typeof input === "object" && input !== null ? input : {}) as Record<string, unknown>;
+	const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+	const bool = (v: unknown) => (typeof v === "boolean" ? String(v) : undefined);
+	return parseSolvedacAdminFilter({
+		q: str(f.q),
+		state: str(f.state),
+		problemType: str(f.problemType),
+		isPublic: bool(f.isPublic),
+		hasSource: bool(f.hasSource),
+	});
+}
+
 function buildWhere(filter: SolvedacAdminFilter): SQL | undefined {
 	const conds: SQL[] = [];
 	if (filter.q) {

@@ -39,7 +39,7 @@ export function LinkResultDialog({
 				</AlertDialogHeader>
 				{result && result.skipped.length > 0 && (
 					<div className="max-h-[320px] overflow-y-auto">
-						<Table className="min-w-[480px]">
+						<Table>
 							<TableHeader>
 								<TableRow>
 									<TableHead className="w-[80px]">#</TableHead>

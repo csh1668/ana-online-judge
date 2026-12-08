@@ -66,11 +66,11 @@ export function LinkShell({
 			} else if (current === "link-filter") {
 				setResult(await linkProblemsByFilterAction(filter));
 			}
+			sel.clear();
 		} catch (e) {
 			toast.error(e instanceof Error ? e.message : "처리에 실패했습니다.");
 		} finally {
 			cancel();
-			sel.clear();
 			router.refresh();
 		}
 	};

@@ -20,7 +20,8 @@ export async function listSolvedacAdminProblemsAction(
 	...args: Parameters<typeof listSvc.listSolvedacAdminProblems>
 ) {
 	await requireAdmin();
-	return listSvc.listSolvedacAdminProblems(...args);
+	const [filter, paging] = args;
+	return listSvc.listSolvedacAdminProblems(listSvc.sanitizeSolvedacAdminFilter(filter), paging);
 }
 
 export async function isSolvedacEnabledAction() {
@@ -38,7 +39,9 @@ export async function linkProblemsByIdsAction(ids: number[]) {
 
 export async function linkProblemsByFilterAction(filter: SolvedacAdminFilter) {
 	const admin = await requireAdmin();
-	const ids = await listSvc.listSolvedacAdminProblemIds(filter);
+	const ids = await listSvc.listSolvedacAdminProblemIds(
+		listSvc.sanitizeSolvedacAdminFilter(filter)
+	);
 	const result = await linkSvc.linkProblems(ids, Number.parseInt(admin.id, 10));
 	revalidatePath("/admin/solvedac");
 	revalidatePath("/admin/problems");
@@ -55,6 +58,8 @@ export async function unlinkProblemsByIdsAction(ids: number[]) {
 
 export async function countSourcesForLinkAction(target: number[] | SolvedacAdminFilter) {
 	await requireAdmin();
-	const ids = Array.isArray(target) ? target : await listSvc.listSolvedacAdminProblemIds(target);
+	const ids = Array.isArray(target)
+		? target
+		: await listSvc.listSolvedacAdminProblemIds(listSvc.sanitizeSolvedacAdminFilter(target));
 	return listSvc.countProblemsWithSources(ids);
 }
