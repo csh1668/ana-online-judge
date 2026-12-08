@@ -125,6 +125,7 @@ export default async function PracticeDetailPage({ params }: { params: Promise<{
 														score={ps?.score}
 														tier={pp.problem.tier}
 														solvedacLinked={pp.problem.solvedacLinked}
+														solvedacUnrated={pp.problem.solvedacUnrated}
 													/>
 												</div>
 											</li>

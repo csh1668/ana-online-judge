@@ -14,3 +14,4 @@ ANA Online Judge(AOJ)는 solved.ac와 무관한 별개의 서비스이며, solve
   - 사용자 티어: `t00.svg`~`t31.svg` → `0.svg`~`31.svg`
   - 문제 난이도(테두리만 있는 버전): `p00.svg`~`p30.svg` → `p0.svg`~`p30.svg`
   - Not Ratable: `u00.svg` → `nr.svg`
+  - solved.ac에서 레이팅을 주지 않는 문제(givesNoRating, 점선 테두리): `u01.svg`~`u30.svg` → `u1.svg`~`u30.svg`

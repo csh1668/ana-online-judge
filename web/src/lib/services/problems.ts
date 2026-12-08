@@ -39,6 +39,7 @@ import {
 	enqueueProblemRemove,
 	getLinkState,
 	solvedacLinkedSelect,
+	solvedacUnratedSelect,
 	syncSolvedacProblem,
 } from "@/lib/services/solvedac-problems";
 import { enqueueAllStandingsForProblem } from "@/lib/services/solvedac-standings";
@@ -663,6 +664,7 @@ export async function getProblems(
 			useFullJudge: problems.useFullJudge,
 			tier: problems.tier,
 			solvedacLinked: solvedacLinkedSelect(),
+			solvedacUnrated: solvedacUnratedSelect(),
 			authorNames: sql<
 				string[]
 			>`COALESCE((SELECT array_agg(COALESCE(${col(users, users.name)}, ${col(problemAuthors, problemAuthors.externalName)})) FROM ${tbl(problemAuthors)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemAuthors, problemAuthors.userId)} WHERE ${col(problemAuthors, problemAuthors.problemId)} = ${col(problems, problems.id)}), ARRAY[]::text[])`,

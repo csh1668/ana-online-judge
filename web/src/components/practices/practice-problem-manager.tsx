@@ -34,6 +34,7 @@ interface PracticeProblemRow {
 		useFullJudge?: boolean;
 		tier?: number;
 		solvedacLinked?: boolean;
+		solvedacUnrated?: boolean;
 	};
 }
 
@@ -103,6 +104,7 @@ export function PracticeProblemManager({
 										useFullJudge={p.problem.useFullJudge}
 										tier={p.problem.tier}
 										solvedacLinked={p.problem.solvedacLinked}
+										solvedacUnrated={p.problem.solvedacUnrated}
 									/>
 								</TableCell>
 								<TableCell className="text-right tabular-nums">{p.problem.maxScore}</TableCell>

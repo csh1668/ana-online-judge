@@ -28,6 +28,7 @@ export interface ProblemListRow {
 	solverCount: number;
 	tier: number;
 	solvedacLinked: boolean;
+	solvedacUnrated: boolean;
 }
 
 interface Props {
@@ -150,6 +151,7 @@ export function ProblemListTable({
 									score={score}
 									tier={problem.tier}
 									solvedacLinked={problem.solvedacLinked}
+									solvedacUnrated={problem.solvedacUnrated}
 								/>
 							</TableCell>
 							<TableCell className="text-right tabular-nums text-muted-foreground">

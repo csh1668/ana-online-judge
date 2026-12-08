@@ -19,6 +19,7 @@ interface ProblemTitleCellProps {
 	score?: number | null;
 	tier?: number; // 정수 티어. undefined면 Unrated(0)로 취급
 	solvedacLinked?: boolean;
+	solvedacUnrated?: boolean;
 }
 
 export function ProblemTitleCell({
@@ -34,10 +35,16 @@ export function ProblemTitleCell({
 	score = null,
 	tier = 0,
 	solvedacLinked = false,
+	solvedacUnrated = false,
 }: ProblemTitleCellProps) {
 	return (
 		<div className="flex items-center gap-2 min-w-0">
-			<ProblemTierBadge tier={tier} solvedacLinked={solvedacLinked} size="sm" />
+			<ProblemTierBadge
+				tier={tier}
+				solvedacLinked={solvedacLinked}
+				solvedacUnrated={solvedacUnrated}
+				size="sm"
+			/>
 			{href ? (
 				<Link
 					href={href}

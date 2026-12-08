@@ -115,7 +115,11 @@ export function SolvedacProblemsTable({ rows }: { rows: SolvedacAdminRow[] }) {
 							)}
 						</TableCell>
 						<TableCell>
-							{r.level != null ? <TierBadge tier={r.level} kind="problem" /> : "-"}
+							{r.level != null ? (
+								<TierBadge tier={r.level} kind="problem" noRating={r.givesNoRating === true} />
+							) : (
+								"-"
+							)}
 						</TableCell>
 						<TableCell className="text-muted-foreground text-xs">
 							{r.linkedAt && r.state && r.state !== "removed" ? formatDate(r.linkedAt) : "-"}

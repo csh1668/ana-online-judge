@@ -210,6 +210,8 @@ async function applyProblemChange(tx: Tx, item: ProblemChange): Promise<number |
 			solvedacProblemId: first.problemId,
 			level: first.level,
 			tagKeys: first.tags,
+			// 레벨·태그가 바뀐 김에 레이팅 부여 여부도 곧 다시 읽도록 표시한다.
+			noRatingCheckedAt: null,
 			updatedAt: new Date(),
 		})
 		.where(eq(solvedacProblems.problemId, problemId));

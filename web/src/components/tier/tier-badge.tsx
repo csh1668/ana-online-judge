@@ -7,6 +7,8 @@ interface TierBadgeProps {
 	size?: "sm" | "md";
 	className?: string;
 	showTooltip?: boolean;
+	/** 문제 배지 전용: solved.ac가 레이팅을 주지 않는 문제면 점선 테두리 아이콘을 쓴다. */
+	noRating?: boolean;
 }
 
 const SIZE_PX: Record<NonNullable<TierBadgeProps["size"]>, number> = {
@@ -20,8 +22,9 @@ export function TierBadge({
 	size = "sm",
 	className,
 	showTooltip = true,
+	noRating = false,
 }: TierBadgeProps) {
-	const file = tierIconFile(tier, kind);
+	const file = tierIconFile(tier, kind, noRating);
 	const full = tierLabel(tier, kind);
 	const px = SIZE_PX[size];
 
