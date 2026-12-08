@@ -3,12 +3,13 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { solvedacLinks, solvedacProblems, users } from "@/db/schema";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/redis-lock";
-import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
+import { solvedacAccountIdFor, solvedacDisplayName } from "@/lib/solvedac/account-id";
 import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { isSolvedacEnabled } from "@/lib/solvedac/config";
 import { setSiteSetting } from "./settings";
 import {
 	deleteSolvedacLink,
+	enqueueAccountUpsert,
 	ensureSolvedacAccountId,
 	findUserIdByAccountId,
 	saveSolvedacLink,
@@ -73,7 +74,12 @@ async function reconcileProblems(report: ReconcileReport): Promise<void> {
 	}
 }
 
-type RemoteLink = { handle: string; tier: number | null; rating: number | null };
+type RemoteLink = {
+	handle: string;
+	tier: number | null;
+	rating: number | null;
+	displayName: string | null;
+};
 
 /** solved.ac 계정 목록에서 소문자 accountId -> 연동 정보(없으면 null). */
 async function readRemoteLinks(): Promise<Map<string, RemoteLink | null>> {
@@ -86,7 +92,12 @@ async function readRemoteLinks(): Promise<Map<string, RemoteLink | null>> {
 		map.set(
 			item.accountId.toLowerCase(),
 			l && typeof l.handle === "string"
-				? { handle: l.handle, tier: num(l.tier), rating: num(l.rating) }
+				? {
+						handle: l.handle,
+						tier: num(l.tier),
+						rating: num(l.rating),
+						displayName: typeof item.displayName === "string" ? item.displayName : null,
+					}
 				: null
 		);
 	}
@@ -105,7 +116,29 @@ async function applyRemoteLink(userId: number, link: RemoteLink): Promise<void> 
 	}
 }
 
-type LocalLink = { userId: number; accountId: string | null; handle: string };
+type LocalLink = {
+	userId: number;
+	accountId: string | null;
+	handle: string;
+	displayName: string | null;
+};
+
+/** 원격에 연동된 계정의 표시 이름이 기대값과 다르면 갱신을 적재한다. */
+async function syncDisplayNames(
+	localRows: LocalLink[],
+	remote: Map<string, RemoteLink | null>
+): Promise<void> {
+	for (const r of localRows) {
+		if (!r.accountId) continue;
+		const link = remote.get(r.accountId.toLowerCase());
+		if (!link || link.displayName === r.displayName) continue;
+		try {
+			await enqueueAccountUpsert(r.userId);
+		} catch (e) {
+			console.error("[solvedac] account upsert enqueue failed", { userId: r.userId, e });
+		}
+	}
+}
 
 /** 원격 목록이 비었거나 로컬 연동의 절반 넘게 지우려 하면 삭제를 건너뛴다. */
 function deletionLooksSafe(total: number, toDelete: number, remoteSize: number): boolean {
@@ -122,6 +155,8 @@ async function reconcileLinks(report: ReconcileReport): Promise<void> {
 				userId: solvedacLinks.userId,
 				contestId: users.contestId,
 				handle: solvedacLinks.handle,
+				username: users.username,
+				name: users.name,
 			})
 			.from(solvedacLinks)
 			.innerJoin(users, eq(users.id, solvedacLinks.userId))
@@ -129,6 +164,7 @@ async function reconcileLinks(report: ReconcileReport): Promise<void> {
 		userId: r.userId,
 		accountId: r.contestId == null ? solvedacAccountIdFor(r.userId) : null,
 		handle: r.handle,
+		displayName: solvedacDisplayName(r.username, r.name),
 	}));
 	const remote = await readRemoteLinks();
 	const localById = new Map(localRows.map((r) => [r.userId, r]));
@@ -141,6 +177,7 @@ async function reconcileLinks(report: ReconcileReport): Promise<void> {
 		await applyRemoteLink(userId, link);
 		report.linksFixed++;
 	}
+	await syncDisplayNames(localRows, remote);
 	const stale = localRows.filter((r) => r.accountId && !remote.get(r.accountId.toLowerCase()));
 	if (deletionLooksSafe(localRows.length, stale.length, remote.size)) {
 		for (const r of stale) {

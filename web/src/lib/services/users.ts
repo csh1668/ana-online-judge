@@ -15,7 +15,7 @@ import {
 	userDisplaySolvedacJoin,
 } from "@/lib/db/user-display";
 import { col, tbl } from "@/lib/db-helpers";
-import { enqueueAccountRemoval } from "@/lib/services/solvedac-accounts";
+import { enqueueAccountRemoval, enqueueAccountUpsert } from "@/lib/services/solvedac-accounts";
 import { deleteOutbox } from "@/lib/services/solvedac-outbox";
 import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
 
@@ -284,6 +284,14 @@ export async function updateUserProfile(
 			bio: users.bio,
 			avatarUrl: users.avatarUrl,
 		});
+
+	if (updated && data.name !== undefined) {
+		try {
+			await enqueueAccountUpsert(userId);
+		} catch (err) {
+			console.error("[solvedac] account upsert enqueue failed", { userId, err });
+		}
+	}
 
 	return updated;
 }

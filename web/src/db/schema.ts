@@ -68,6 +68,7 @@ export const solvedacOutboxKindEnum = pgEnum("solvedac_outbox_kind", [
 	"problem_remove",
 	"standing",
 	"account_remove",
+	"account_upsert",
 ]);
 
 export const languageInstallStateEnum = pgEnum("language_install_state", [

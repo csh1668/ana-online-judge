@@ -10,6 +10,8 @@ import {
 import { type ListItemKey, parseListPage } from "./list-page";
 import { classifyResponse, type ResponseClass } from "./response";
 import type {
+	AccountUpsertInput,
+	AccountUpsertResult,
 	AccountWriteResult,
 	ChangesPage,
 	LinkResult,
@@ -208,6 +210,8 @@ export const solvedacClient = {
 		writeBatch<ProblemWriteResult>("/problems/remove", { problemIds }),
 	postStandings: (items: SolvedacStandingInput[]) =>
 		writeBatch<StandingWriteResult>("/standings", { standings: items }),
+	upsertAccounts: (items: AccountUpsertInput[]) =>
+		writeBatch<AccountUpsertResult>("/accounts", { accounts: items }),
 	removeAccounts: (accountIds: string[]) =>
 		writeBatch<AccountWriteResult>("/accounts/remove", { accountIds }),
 
