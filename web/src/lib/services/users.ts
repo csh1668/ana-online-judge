@@ -10,6 +10,7 @@ import {
 import { generateTempPassword } from "@/lib/auth-utils";
 import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import { col, tbl } from "@/lib/db-helpers";
+import { enqueueAccountRemoval } from "@/lib/services/solvedac-accounts";
 
 type AdminUsersSort = "id" | "createdAt" | "rating" | "submissionCount";
 
@@ -189,7 +190,17 @@ export async function deleteUser(userId: number, currentUserId: number) {
 		throw new Error("자기 자신을 삭제할 수 없습니다.");
 	}
 
+	const [target] = await db
+		.select({ solvedacAccountId: users.solvedacAccountId })
+		.from(users)
+		.where(eq(users.id, userId))
+		.limit(1);
+
 	await db.delete(users).where(eq(users.id, userId));
+
+	if (target?.solvedacAccountId) {
+		await enqueueAccountRemoval(target.solvedacAccountId, userId);
+	}
 
 	return { success: true };
 }

@@ -33,6 +33,13 @@ import {
 	makeCanonicalSolverStatsSubquery,
 	userSolvedProblemFilterSql,
 } from "@/lib/services/solved-clause";
+import { deleteOutbox } from "@/lib/services/solvedac-outbox";
+import {
+	enqueueProblemRemove,
+	getLinkState,
+	syncSolvedacProblem,
+} from "@/lib/services/solvedac-problems";
+import { enqueueAllStandingsForProblem } from "@/lib/services/solvedac-standings";
 import { getAncestorChain, getDescendantIds } from "@/lib/sources/tree-queries";
 import { deleteAllProblemFiles, uploadFile } from "@/lib/storage";
 import { nowIso, resolveDisplay } from "@/lib/utils/translations";
@@ -295,11 +302,17 @@ export async function updateProblem(
 			passThreshold: problems.passThreshold,
 			problemType: problems.problemType,
 			hasSubtasks: problems.hasSubtasks,
+			maxScore: problems.maxScore,
 		})
 		.from(problems)
 		.where(eq(problems.id, id))
 		.limit(1);
 	if (!existing) throw new Error("문제를 찾을 수 없습니다.");
+
+	const linkState = await getLinkState(id);
+	if (data.problemType === "anigma" && (linkState === "active" || linkState === "paused")) {
+		throw new Error("solved.ac 연동 문제는 Anigma로 바꿀 수 없습니다. 먼저 연동을 해제해 주세요.");
+	}
 
 	const nextUseFullJudge = data.useFullJudge ?? existing.useFullJudge;
 	const nextPassThreshold =
@@ -361,10 +374,26 @@ export async function updateProblem(
 		.where(eq(problems.id, id))
 		.returning();
 
+	await syncSolvedacProblem(id);
+	if (
+		data.maxScore !== undefined &&
+		data.maxScore !== existing.maxScore &&
+		linkState === "active"
+	) {
+		await enqueueAllStandingsForProblem(id);
+	}
+
 	return updatedProblem;
 }
 
 export async function deleteProblem(id: number) {
+	const deleteLinkState = await getLinkState(id);
+	if (deleteLinkState === "active" || deleteLinkState === "paused") {
+		await enqueueProblemRemove(id);
+		await deleteOutbox("problem_upsert", `problem:${id}`);
+		await deleteOutbox("standing", `standing:%:${id}`);
+	}
+
 	try {
 		const deletedCount = await deleteAllProblemFiles(id);
 		console.log(`Deleted ${deletedCount} files for problem ${id} from MinIO`);
@@ -884,6 +913,7 @@ export async function addProblemStaff(
 			.values({ problemId, userId: null, externalName: trimmed })
 			.onConflictDoNothing();
 	}
+	await syncSolvedacProblem(problemId);
 	return { success: true };
 }
 
@@ -894,6 +924,7 @@ export async function removeProblemStaff(
 ): Promise<{ success: boolean }> {
 	const table = staffTable(role);
 	await db.delete(table).where(and(eq(table.problemId, problemId), eq(table.id, staffId)));
+	await syncSolvedacProblem(problemId);
 	return { success: true };
 }
 
@@ -913,7 +944,7 @@ export async function upsertTranslation(
 	language: LanguageCode,
 	patch: { title: string; content: string; translatorId?: number | null }
 ): Promise<Translations> {
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		const [row] = await tx
 			.select({ translations: problems.translations })
 			.from(problems)
@@ -948,13 +979,15 @@ export async function upsertTranslation(
 
 		return validated as Translations;
 	});
+	await syncSolvedacProblem(problemId);
+	return result;
 }
 
 export async function deleteTranslation(
 	problemId: number,
 	language: LanguageCode
 ): Promise<Translations> {
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		const [row] = await tx
 			.select({ translations: problems.translations })
 			.from(problems)
@@ -986,13 +1019,15 @@ export async function deleteTranslation(
 
 		return validated as Translations;
 	});
+	await syncSolvedacProblem(problemId);
+	return result;
 }
 
 export async function promoteOriginal(
 	problemId: number,
 	language: LanguageCode
 ): Promise<Translations> {
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		const [row] = await tx
 			.select({ translations: problems.translations })
 			.from(problems)
@@ -1020,6 +1055,8 @@ export async function promoteOriginal(
 
 		return validated as Translations;
 	});
+	await syncSolvedacProblem(problemId);
+	return result;
 }
 
 export async function searchProblemsForAdmin(query: string, limit = 10) {

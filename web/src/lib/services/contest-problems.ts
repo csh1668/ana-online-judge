@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { contestProblems, contests, problems } from "@/db/schema";
+import { getLinkState } from "@/lib/services/solvedac-problems";
 
 export async function addProblemToContest(data: {
 	contestId: number;
@@ -30,6 +31,12 @@ export async function addProblemToContest(data: {
 		.limit(1);
 	if (!problem) {
 		throw new Error("문제를 찾을 수 없습니다");
+	}
+
+	if (contest.endTime > new Date() && (await getLinkState(data.problemId)) === "active") {
+		throw new Error(
+			"solved.ac 연동 문제는 끝나지 않은 대회에 넣을 수 없습니다. 먼저 연동을 해제해 주세요."
+		);
 	}
 
 	const [existing] = await db

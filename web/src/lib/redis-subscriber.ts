@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { submissionResults, submissions, type Verdict } from "@/db/schema";
 import { serverEnv } from "@/lib/env";
 import { updateRejudgeBatchItemResult } from "@/lib/services/admin-submissions";
+import { markStandingDirty } from "@/lib/services/solvedac-standings";
 import { notifySubmissionUpdate } from "./sse-manager";
 
 export interface JudgeResult {
@@ -183,7 +184,14 @@ export async function processJudgeResult(
 		updateValues.totalTestcases = result.testcase_results?.length ?? 0;
 	}
 
-	await db.update(submissions).set(updateValues).where(eq(submissions.id, submissionId));
+	const updatedRows = await db
+		.update(submissions)
+		.set(updateValues)
+		.where(eq(submissions.id, submissionId))
+		.returning({ userId: submissions.userId, problemId: submissions.problemId });
+	if (updatedRows[0]) {
+		void markStandingDirty(updatedRows[0].userId, updatedRows[0].problemId);
+	}
 
 	// 재채점 배치 이력의 afterVerdict 갱신(재채점이 아니면 no-op)
 	await updateRejudgeBatchItemResult(submissionId, result.verdict as Verdict);
