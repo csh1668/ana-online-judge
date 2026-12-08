@@ -52,15 +52,21 @@ async function readRemoteProblems(): Promise<Map<number, boolean>> {
 async function reconcileProblems(report: ReconcileReport): Promise<void> {
 	const remote = await readRemoteProblems();
 	const rows = await db
-		.select({ id: solvedacProblems.problemId, state: solvedacProblems.state })
+		.select({
+			id: solvedacProblems.problemId,
+			state: solvedacProblems.state,
+			refusedCode: solvedacProblems.refusedCode,
+		})
 		.from(solvedacProblems);
-	const activeIds = new Set(rows.filter((r) => r.state === "active").map((r) => r.id));
+	const activeRows = rows.filter((r) => r.state === "active");
+	const activeIds = new Set(activeRows.map((r) => r.id));
 	for (const [id, removed] of remote) {
 		if (removed || activeIds.has(id)) continue;
 		await enqueueProblemRemove(id);
 		report.problemsRemoved++;
 	}
-	for (const id of activeIds) {
+	// 거절된 문제는 운영진 조치가 필요하므로 자동으로 다시 보내지 않는다(spec 4.4).
+	for (const { id } of activeRows.filter((r) => r.refusedCode === null)) {
 		if (remote.get(id) !== false) report.problemsRequeued++;
 		await enqueueProblemUpsert(id, { withStats: true });
 	}

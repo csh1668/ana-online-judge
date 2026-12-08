@@ -7,6 +7,7 @@ import {
 	SOLVEDAC_OJ_ID,
 	type SolvedacConfig,
 } from "./config";
+import { type ListItemKey, parseListPage } from "./list-page";
 import { classifyResponse, type ResponseClass } from "./response";
 import type {
 	AccountWriteResult,
@@ -173,8 +174,15 @@ async function writeBatch<T>(path: string, body: unknown): Promise<T[]> {
 	return res.results;
 }
 
-function listPage<T>(path: string, after?: string): Promise<ListPage<T>> {
-	return request<ListPage<T>>("GET", judge(path), { query: { after, limit: LIST_LIMIT } });
+async function listPage(
+	path: string,
+	key: ListItemKey,
+	after?: number
+): Promise<ListPage<unknown>> {
+	const body = await request<unknown>("GET", judge(path), { query: { after, limit: LIST_LIMIT } });
+	const page = parseListPage(body, key);
+	if (!page) throw new SolvedacError("transient", "MALFORMED_RESPONSE", 200);
+	return page;
 }
 
 export const solvedacClient = {
@@ -196,10 +204,10 @@ export const solvedacClient = {
 
 	getChanges: (after: number, limit: number) =>
 		request<ChangesPage>("GET", judge("/changes"), { query: { after, limit } }),
-	listProblems: (after?: string) => listPage<unknown>("/problems", after),
-	listAccounts: (after?: string) => listPage<unknown>("/accounts", after),
-	listAccountStandings: (accountId: string, after?: string) =>
-		listPage<unknown>(`${accountPath(accountId)}/standings`, after),
+	listProblems: (after?: number) => listPage("/problems", "problems", after),
+	listAccounts: (after?: number) => listPage("/accounts", "accounts", after),
+	listAccountStandings: (accountId: string, after?: number) =>
+		listPage(`${accountPath(accountId)}/standings`, "standings", after),
 
 	postSnapshot: (
 		accountId: string,

@@ -31,10 +31,10 @@ export function isRecord(v: unknown): v is Record<string, unknown> {
 
 /** 목록 엔드포인트를 `next`를 따라 끝까지 읽는다. 한도가 모자라면 ReconcileAbort. */
 export async function readAllPages(
-	fetchPage: (after?: string) => Promise<ListPage<unknown>>
+	fetchPage: (after?: number) => Promise<ListPage<unknown>>
 ): Promise<unknown[]> {
 	const out: unknown[] = [];
-	let after: string | undefined;
+	let after: number | undefined;
 	for (let i = 0; i < MAX_PAGES; i++) {
 		const page = await fetchPage(after);
 		if (!Array.isArray(page?.items)) {
@@ -45,7 +45,7 @@ export async function readAllPages(
 		if (remaining !== null && remaining < RATE_LIMIT_FLOOR) {
 			throw new ReconcileAbort(`rate limit remaining ${remaining}`);
 		}
-		if (!page?.next) return out;
+		if (page.next === null) return out;
 		after = page.next;
 	}
 	throw new SolvedacError("transient", "TOO_MANY_PAGES", 200);
@@ -127,19 +127,28 @@ function differs(local: StandingResult, remote: RemoteStanding | undefined): boo
 	);
 }
 
+/** solved.ac가 모르는 계정(ACCOUNT_NOT_FOUND)은 기록이 없는 것으로 본다. */
+async function readRemoteStandings(accountId: string): Promise<unknown[]> {
+	try {
+		return await readAllPages((after) => solvedacClient.listAccountStandings(accountId, after));
+	} catch (e) {
+		if (e instanceof SolvedacError && e.code === "ACCOUNT_NOT_FOUND") return [];
+		throw e;
+	}
+}
+
 async function reconcileOneAccount(
 	userId: number,
 	accountId: string,
 	active: Map<number, number>
 ): Promise<number> {
-	const items = await readAllPages((after) =>
-		solvedacClient.listAccountStandings(accountId, after)
-	);
+	const items = await readRemoteStandings(accountId);
 	const remote = new Map<number, RemoteStanding>();
 	for (const item of items) {
 		const parsed = parseRemote(item);
 		if (parsed) remote.set(parsed[0], parsed[1]);
 	}
+	const asOf = new Date().toISOString();
 	const local = await computeUserStandings(userId, active);
 	let requeued = 0;
 	for (const [problemId, standing] of local) {
@@ -148,7 +157,7 @@ async function reconcileOneAccount(
 			accountId,
 			problemId: String(problemId),
 			...standing,
-			asOf: new Date().toISOString(),
+			asOf,
 		};
 		await enqueueOutbox("standing", `standing:${userId}:${problemId}`, payload);
 		requeued++;

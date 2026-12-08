@@ -52,7 +52,7 @@ export interface StandingWriteResult {
 
 export interface AccountWriteResult {
 	accountId: string;
-	status: "created" | "updated" | "unchanged" | "removed" | "refused";
+	status: "accepted" | "unchanged" | "refused";
 	error: WriteError | null;
 }
 
@@ -88,7 +88,8 @@ export interface ChangesPage {
 	hasMore: boolean;
 }
 
+/** 목록 응답에서 엔드포인트별 배열 키(`problems`, `accounts`, `standings`)를 읽어 옮긴 것. */
 export interface ListPage<T> {
 	items: T[];
-	next: string | null;
+	next: number | null;
 }
