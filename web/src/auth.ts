@@ -5,6 +5,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { db } from "@/db";
 import { contests, userExternalHandles, users } from "@/db/schema";
+import { shouldRecheckSession } from "@/lib/account/withdrawal-rules";
 import { isGoogleRegistrationOpen } from "@/lib/auth-utils";
 import { serverEnv } from "@/lib/env";
 import { clearImpersonationCookie, getImpersonationTarget } from "@/lib/impersonation";
@@ -116,7 +117,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
 				// 기존 사용자가 있으면 로그인 허용 (회원가입 설정 체크 안 함)
 				if (existingUser.length > 0) {
-					return true;
+					// 비활성 계정은 로그인 차단
+					return existingUser[0].isActive !== false;
 				}
 
 				// 신규 사용자인 경우: 구글 회원가입이 열려있는지 확인
@@ -180,6 +182,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 		},
 		async jwt({ token, user, account, trigger, session }) {
 			if (user) {
+				token.checkedAt = Date.now();
 				// Credentials 로그인 또는 초기 OAuth 로그인
 				if (account?.provider === "google") {
 					// Google 로그인: DB에서 사용자 정보 가져오기
@@ -233,6 +236,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 				if (next.avatarUrl === null || typeof next.avatarUrl === "string") {
 					token.avatarUrl = next.avatarUrl;
 				}
+			}
+			// 로그인 직후가 아니면 주기적으로 DB에서 계정 상태를 재확인 (대리 로그인 시에도 token.id는 관리자 본인)
+			if (!user && shouldRecheckSession(token.checkedAt as number | undefined, Date.now())) {
+				const [row] = await db
+					.select({ isActive: users.isActive, deletedAt: users.deletedAt })
+					.from(users)
+					.where(eq(users.id, Number(token.id)))
+					.limit(1);
+				if (!row || row.isActive === false || row.deletedAt) {
+					return null;
+				}
+				token.checkedAt = Date.now();
 			}
 			return token;
 		},
