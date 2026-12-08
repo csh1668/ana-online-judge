@@ -24,11 +24,11 @@ export async function findUserIdByAccountId(accountId: string): Promise<number |
 	const userId = parseSolvedacAccountId(accountId);
 	if (userId === null) return null;
 	const [row] = await db
-		.select({ id: users.id, contestId: users.contestId })
+		.select({ id: users.id, contestId: users.contestId, deletedAt: users.deletedAt })
 		.from(users)
 		.where(eq(users.id, userId))
 		.limit(1);
-	return row && row.contestId == null ? row.id : null;
+	return row && row.contestId == null && row.deletedAt == null ? row.id : null;
 }
 
 export async function saveSolvedacLink(userId: number, handle: string): Promise<void> {
@@ -66,12 +66,17 @@ export async function enqueueAccountRemoval(accountId: string, userId: number): 
 /** 연동된 일반 계정이면 solved.ac에 표시 이름을 보내도록 적재한다. 아니면 아무것도 하지 않는다. */
 export async function enqueueAccountUpsert(userId: number): Promise<void> {
 	const [row] = await db
-		.select({ username: users.username, name: users.name, contestId: users.contestId })
+		.select({
+			username: users.username,
+			name: users.name,
+			contestId: users.contestId,
+			deletedAt: users.deletedAt,
+		})
 		.from(solvedacLinks)
 		.innerJoin(users, eq(users.id, solvedacLinks.userId))
 		.where(eq(solvedacLinks.userId, userId))
 		.limit(1);
-	if (!row || row.contestId != null) return;
+	if (!row || row.contestId != null || row.deletedAt != null) return;
 	await enqueueOutbox("account_upsert", `account:${userId}`, {
 		accountId: solvedacAccountIdFor(userId),
 		displayName: solvedacDisplayName(row.username, row.name),
