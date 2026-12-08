@@ -4,6 +4,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { problems, submissions, testcases } from "@/db/schema";
 import { pushStandardJudgeJob } from "@/lib/judge-queue";
+import { markStandingDirty } from "@/lib/services/solvedac-standings";
 import { notifySubmissionUpdate } from "@/lib/sse-manager";
 
 /**
@@ -85,7 +86,7 @@ export async function requeueLostSubmission(
 
 /** 자동 복구가 불가능한 제출을 system_error로 확정하고 SSE 통지한다. */
 export async function markSubmissionLost(submissionId: number): Promise<void> {
-	await db
+	const lostRows = await db
 		.update(submissions)
 		.set({
 			verdict: "system_error",
@@ -94,6 +95,10 @@ export async function markSubmissionLost(submissionId: number): Promise<void> {
 		})
 		.where(
 			and(eq(submissions.id, submissionId), inArray(submissions.verdict, ["pending", "judging"]))
-		);
+		)
+		.returning({ userId: submissions.userId, problemId: submissions.problemId });
+	if (lostRows[0]) {
+		void markStandingDirty(lostRows[0].userId, lostRows[0].problemId);
+	}
 	await notifySubmissionUpdate(submissionId);
 }

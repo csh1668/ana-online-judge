@@ -8,8 +8,11 @@ import {
 	workshopProblems,
 } from "@/db/schema";
 import { generateTempPassword } from "@/lib/auth-utils";
-import { userDisplayHandle, userDisplayJoin } from "@/lib/db/user-display";
+import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import { col, tbl } from "@/lib/db-helpers";
+import { enqueueAccountRemoval } from "@/lib/services/solvedac-accounts";
+import { deleteOutbox } from "@/lib/services/solvedac-outbox";
+import { solvedacAccountIdFor } from "@/lib/solvedac/account-id";
 
 type AdminUsersSort = "id" | "createdAt" | "rating" | "submissionCount";
 
@@ -189,7 +192,23 @@ export async function deleteUser(userId: number, currentUserId: number) {
 		throw new Error("자기 자신을 삭제할 수 없습니다.");
 	}
 
+	const [target] = await db
+		.select({ contestId: users.contestId })
+		.from(users)
+		.where(eq(users.id, userId))
+		.limit(1);
+
 	await db.delete(users).where(eq(users.id, userId));
+
+	if (target && target.contestId == null) {
+		try {
+			// 삭제 표시를 먼저 남겨 대기 중인 기록이 전송되지 않게 하고, 남은 기록은 그다음 지운다.
+			await enqueueAccountRemoval(solvedacAccountIdFor(userId), userId);
+			await deleteOutbox("standing", `standing:${userId}:%`);
+		} catch (err) {
+			console.error("[solvedac] account removal enqueue failed", { userId, err });
+		}
+	}
 
 	return { success: true };
 }
@@ -208,9 +227,11 @@ export async function searchUsers(query: string, limit: number = 20) {
 			name: users.name,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			solvedacTier: userDisplaySolvedacJoin.table.tier,
 		})
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(or(ilike(users.username, searchTerm), ilike(users.name, searchTerm)))
 		.limit(limit);
 }
@@ -228,9 +249,12 @@ export async function getUserByUsername(username: string) {
 			createdAt: users.createdAt,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			solvedacHandle: userDisplaySolvedacJoin.table.handle,
+			solvedacTier: userDisplaySolvedacJoin.table.tier,
 		})
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(eq(users.username, username))
 		.limit(1);
 

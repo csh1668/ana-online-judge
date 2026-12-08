@@ -182,6 +182,12 @@ export default async function AdminProblemsPage({
 													<Badge variant={problem.isPublic ? "default" : "secondary"}>
 														{problem.isPublic ? "공개" : "비공개"}
 													</Badge>
+													{problem.solvedacState === "active" && (
+														<Badge variant="outline">solved.ac</Badge>
+													)}
+													{problem.solvedacState === "paused" && (
+														<Badge variant="outline">solved.ac 중단</Badge>
+													)}
 													{!problem.judgeAvailable && (
 														<Badge
 															variant="outline"

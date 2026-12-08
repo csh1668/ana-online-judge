@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { TierBadge } from "@/components/tier/tier-badge";
 import type { ExternalSite } from "@/db/schema";
 import { styleFor } from "@/lib/external-sites/styles";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,7 @@ export type UserNameDisplayUser = {
 	username: string;
 	mainExternalSite: ExternalSite | null;
 	mainExternalRating: number | null;
+	solvedacTier: number | null;
 };
 
 export type UserNameDisplayProps = {
@@ -21,7 +23,16 @@ export function UserNameDisplay({ user, withLink = false, className }: UserNameD
 	const style = user.mainExternalSite
 		? styleFor(user.mainExternalSite, user.mainExternalRating)
 		: null;
-	const content = renderName(user.name, style, className);
+	const name = renderName(user.name, style, className);
+	const content =
+		user.solvedacTier === null ? (
+			name
+		) : (
+			<span className="inline-flex items-center gap-1">
+				<TierBadge tier={user.solvedacTier} kind="user" size="sm" />
+				{name}
+			</span>
+		);
 	if (!withLink) return content;
 	return (
 		<Link href={`/profile/${user.username}`} className="hover:underline">

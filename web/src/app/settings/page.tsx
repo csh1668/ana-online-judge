@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getMainExternalSite, getUserByUsername, getUserHandles } from "@/actions/profile";
+import { getMySolvedacLinkAction } from "@/actions/solvedac";
 import { auth } from "@/auth";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageShell } from "@/components/layout/page-shell";
@@ -8,11 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConnectedHandlesForm } from "./connected-handles-form";
 import { ProfileForm } from "./profile-form";
+import { SolvedacLinkRow } from "./solvedac-link-row";
 import { VisibilityForm } from "./visibility-form";
 
 export const metadata = { title: "설정 — AOJ" };
 
-export default async function SettingsPage() {
+type SearchParams = Promise<{ solvedac?: string | string[]; solvedac_error?: string | string[] }>;
+
+export default async function SettingsPage({ searchParams }: { searchParams: SearchParams }) {
+	const sp = await searchParams;
 	const session = await auth();
 	const username = session?.user?.username;
 	if (!username) redirect("/login");
@@ -20,10 +25,14 @@ export default async function SettingsPage() {
 	const user = await getUserByUsername(username);
 	if (!user) redirect("/login");
 
-	const [handles, mainExternalSite] = await Promise.all([
+	const [handles, mainExternalSite, solvedac] = await Promise.all([
 		getUserHandles(user.id),
 		getMainExternalSite(user.id),
+		getMySolvedacLinkAction(),
 	]);
+	// 대회 전용 계정과 가장 중에는 연동할 수 없으므로 행을 숨긴다.
+	const showSolvedac =
+		solvedac.enabled && !session?.user?.impersonator && !session?.user?.contestId;
 
 	return (
 		<PageShell width="narrow" breadcrumb={[{ label: "설정" }]}>
@@ -36,9 +45,16 @@ export default async function SettingsPage() {
 			</Card>
 			<Card>
 				<CardHeader>
-					<CardTitle>외부 핸들 연동</CardTitle>
+					<CardTitle>외부 연동</CardTitle>
 				</CardHeader>
 				<CardContent>
+					{showSolvedac ? (
+						<SolvedacLinkRow
+							link={solvedac.link}
+							linked={typeof sp.solvedac === "string" && sp.solvedac === "linked"}
+							error={typeof sp.solvedac_error === "string" ? sp.solvedac_error : null}
+						/>
+					) : null}
 					<ConnectedHandlesForm initialHandles={handles} initialMainSite={mainExternalSite} />
 				</CardContent>
 			</Card>

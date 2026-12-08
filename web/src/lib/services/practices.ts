@@ -9,6 +9,7 @@ import {
 	PRACTICE_MIN_DURATION_MINUTES,
 	PRACTICE_MIN_PROBLEMS,
 } from "@/lib/practice-utils";
+import { solvedacLinkedSelect } from "@/lib/services/solvedac-problems";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -343,6 +344,7 @@ export async function getPracticeById(id: number) {
 				hasSubtasks: problems.hasSubtasks,
 				useFullJudge: problems.useFullJudge,
 				tier: problems.tier,
+				solvedacLinked: solvedacLinkedSelect(),
 			},
 		})
 		.from(practiceProblems)

@@ -8,9 +8,11 @@ import {
 	type PostContestVisibility,
 	problems,
 	type ScoreboardType,
+	solvedacProblems,
 	submissions,
 } from "@/db/schema";
 import { col } from "@/lib/db-helpers";
+import { solvedacLinkedSelect } from "@/lib/services/solvedac-problems";
 
 type AdminContestsSort = "id" | "startTime";
 
@@ -117,6 +119,7 @@ export async function getContestById(id: number) {
 				hasSubtasks: problems.hasSubtasks,
 				useFullJudge: problems.useFullJudge,
 				tier: problems.tier,
+				solvedacLinked: solvedacLinkedSelect(),
 			},
 		})
 		.from(contestProblems)
@@ -222,6 +225,20 @@ export async function updateContest(
 	}
 	if (data.penaltyMinutes !== undefined && data.penaltyMinutes < 0) {
 		throw new Error("패널티는 0 이상이어야 합니다");
+	}
+
+	if (data.endTime && data.endTime > new Date()) {
+		const [linked] = await db
+			.select({ problemId: solvedacProblems.problemId })
+			.from(contestProblems)
+			.innerJoin(solvedacProblems, eq(solvedacProblems.problemId, contestProblems.problemId))
+			.where(and(eq(contestProblems.contestId, id), eq(solvedacProblems.state, "active")))
+			.limit(1);
+		if (linked) {
+			throw new Error(
+				"solved.ac 연동 문제는 끝나지 않은 대회에 넣을 수 없습니다. 먼저 연동을 해제해 주세요."
+			);
+		}
 	}
 
 	const updateData: typeof data = { ...data };

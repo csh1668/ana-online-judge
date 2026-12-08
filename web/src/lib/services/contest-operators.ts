@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { contestOperators, contests, users } from "@/db/schema";
-import { userDisplayHandle, userDisplayJoin } from "@/lib/db/user-display";
+import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 
 export async function getContestOperators(contestId: number) {
 	return db
@@ -13,11 +13,13 @@ export async function getContestOperators(contestId: number) {
 				name: users.name,
 				mainExternalSite: users.mainExternalSite,
 				mainExternalRating: userDisplayHandle.rating,
+				solvedacTier: userDisplaySolvedacJoin.table.tier,
 			},
 		})
 		.from(contestOperators)
 		.innerJoin(users, eq(contestOperators.userId, users.id))
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(eq(contestOperators.contestId, contestId))
 		.orderBy(asc(contestOperators.createdAt));
 }

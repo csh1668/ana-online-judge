@@ -22,6 +22,8 @@ type ProfileUser = {
 	createdAt: Date;
 	mainExternalSite: ExternalSite | null;
 	mainExternalRating: number | null;
+	solvedacHandle: string | null;
+	solvedacTier: number | null;
 };
 
 export function ProfileHeader({
@@ -60,12 +62,31 @@ export function ProfileHeader({
 									username: user.username,
 									mainExternalSite: user.mainExternalSite,
 									mainExternalRating: user.mainExternalRating,
+									solvedacTier: null,
 								}}
 							/>
 						</h1>
 						<div className="flex items-center gap-2">
-							<TierBadge tier={ratingToUserTier(user.rating ?? 0)} kind="user" size="md" />
-							<span className="text-sm text-muted-foreground">Rating {user.rating ?? 0}</span>
+							{user.solvedacHandle !== null ? (
+								<>
+									{user.solvedacTier !== null && (
+										<TierBadge tier={user.solvedacTier} kind="user" size="md" />
+									)}
+									<a
+										href={`https://solved.ac/profile/${user.solvedacHandle}`}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="text-sm text-muted-foreground hover:underline"
+									>
+										solved.ac {user.solvedacHandle}
+									</a>
+								</>
+							) : (
+								<>
+									<TierBadge tier={ratingToUserTier(user.rating ?? 0)} kind="user" size="md" />
+									<span className="text-sm text-muted-foreground">Rating {user.rating ?? 0}</span>
+								</>
+							)}
 						</div>
 						{isOwner && (
 							<Button size="sm" variant="ghost" asChild>

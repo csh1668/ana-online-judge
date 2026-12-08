@@ -4,7 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { type ExternalSite, problems, submissions, submissionViews, users } from "@/db/schema";
 import { getSessionInfo } from "@/lib/auth-utils";
-import { userDisplayHandle, userDisplayJoin } from "@/lib/db/user-display";
+import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import { createNotification } from "@/lib/services/notifications";
 import { isLegitimateCodeView } from "@/lib/submission-access";
 
@@ -64,6 +64,7 @@ export type ViewerRow = {
 	username: string;
 	mainExternalSite: ExternalSite | null;
 	mainExternalRating: number | null;
+	solvedacTier: number | null;
 	createdAt: Date;
 };
 
@@ -86,11 +87,13 @@ export async function getSubmissionViewers(submissionId: number): Promise<Viewer
 			username: users.username,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			solvedacTier: userDisplaySolvedacJoin.table.tier,
 			createdAt: submissionViews.createdAt,
 		})
 		.from(submissionViews)
 		.innerJoin(users, eq(users.id, submissionViews.viewerId))
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(eq(submissionViews.submissionId, submissionId))
 		.orderBy(desc(submissionViews.createdAt));
 }

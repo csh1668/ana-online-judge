@@ -10,6 +10,11 @@ export async function register() {
 		const { startJudgeReconciler, stopJudgeReconciler } = await import("@/lib/judge-reconciler");
 		startJudgeReconciler();
 
+		const { startSolvedacWorker, stopSolvedacWorker, registerSolvedacCron } = await import(
+			"@/lib/solvedac/worker"
+		);
+		startSolvedacWorker();
+
 		const { ensureLanguageInstallSubscriberStarted } = await import(
 			"@/lib/languages/install-pubsub"
 		);
@@ -33,6 +38,7 @@ export async function register() {
 		const shutdown = async () => {
 			console.log("Shutting down Redis subscriber...");
 			stopJudgeReconciler();
+			stopSolvedacWorker();
 			const { stopRedisSubscriber } = await import("@/lib/redis-subscriber");
 			await stopRedisSubscriber();
 			console.log("Redis subscriber stopped");
@@ -49,6 +55,8 @@ export async function register() {
 			const { runWeeklyHandleSync } = await import("./lib/cron/external-handle-sync");
 			cron.schedule("0 4 * * 1", runWeeklyHandleSync, { timezone: "Asia/Seoul" });
 			console.info("[instrumentation] external handle sync cron registered (Mon 04:00 KST)");
+			registerSolvedacCron(cron);
+			console.info("[instrumentation] solved.ac reconcile cron registered (04:30 KST)");
 		}
 	}
 }

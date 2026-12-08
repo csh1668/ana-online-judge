@@ -20,6 +20,7 @@ import { pushStandardJudgeJob } from "@/lib/judge-queue";
 import type { Language } from "@/lib/languages";
 import { LANGUAGE_ID_RE } from "@/lib/services/languages";
 import { createNotificationsBulk } from "@/lib/services/notifications";
+import { markStandingsDirty } from "@/lib/services/solvedac-standings";
 
 export type AdminSubmissionContestFilter = number | "any" | "none";
 export type AdminSubmissionVisibilityFilter = SubmissionVisibility | "all";
@@ -252,13 +253,14 @@ export async function deleteSubmissionsByIds(ids: number[]): Promise<DeleteResul
 	}
 
 	const rows = await db
-		.select({ id: submissions.id })
+		.select({ id: submissions.id, userId: submissions.userId, problemId: submissions.problemId })
 		.from(submissions)
 		.where(inArray(submissions.id, uniqueIds));
 	const existingIds = rows.map((row) => row.id);
 
 	if (existingIds.length > 0) {
 		await db.delete(submissions).where(inArray(submissions.id, existingIds));
+		await markStandingsDirty(rows);
 	}
 
 	return { deleted: existingIds.length, skipped: uniqueIds.length - existingIds.length };
@@ -269,7 +271,7 @@ export async function deleteSubmissionsByFilter(
 ): Promise<DeleteResult> {
 	const where = buildSubmissionFilterWhere(filter);
 	const rows = await db
-		.select({ id: submissions.id })
+		.select({ id: submissions.id, userId: submissions.userId, problemId: submissions.problemId })
 		.from(submissions)
 		.where(where)
 		.limit(DELETE_BATCH_CAP + 1);
@@ -279,6 +281,7 @@ export async function deleteSubmissionsByFilter(
 	const ids = rows.map((row) => row.id);
 	if (ids.length === 0) return { deleted: 0, skipped: 0 };
 	await db.delete(submissions).where(inArray(submissions.id, ids));
+	await markStandingsDirty(rows);
 	return { deleted: ids.length, skipped: 0 };
 }
 

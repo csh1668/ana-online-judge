@@ -10,13 +10,14 @@ import { isProblemFavorited } from "@/actions/problem-favorites";
 import { getProblemRanking, getProblemStats } from "@/actions/problem-stats";
 import { getProblemVotesData } from "@/actions/problem-votes";
 import { getProblemById, getProblemTestcaseCount } from "@/actions/problems";
+import { getSolvedacProblemInfoAction } from "@/actions/solvedac";
 import { getSubmissions, getUserProblemStatuses } from "@/actions/submissions";
 import { auth } from "@/auth";
 import { MarkdownRenderer } from "@/components/markdown-renderer";
 import { FavoriteStarButton } from "@/components/problems/favorite-star-button";
 import { LanguageSwitcherClient } from "@/components/problems/language-switcher-client";
 import { ProblemTypeBadges } from "@/components/problems/problem-type-badges";
-import { TierBadge } from "@/components/tier/tier-badge";
+import { ProblemTierBadge } from "@/components/tier/problem-tier-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -77,6 +78,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 		rankingsResult,
 		userStatus,
 		votePanelData,
+		solvedacInfo,
 		testcaseCountResult,
 		favorited,
 		languageInfos,
@@ -105,6 +107,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 		}),
 		currentUserId ? getUserProblemStatuses([problemId], currentUserId) : Promise.resolve(new Map()),
 		getProblemVotesData(problemId),
+		getSolvedacProblemInfoAction(problemId),
 		problem.useFullJudge ? getProblemTestcaseCount(problem.id) : Promise.resolve(0),
 		currentUserId ? isProblemFavorited(problemId) : Promise.resolve(false),
 		getActiveLanguageEditorInfos(),
@@ -126,7 +129,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 						<span className="font-mono">#{problem.id}</span>
 					</div>
 					<div className="flex items-center gap-3">
-						<TierBadge tier={problem.tier} kind="problem" size="md" />
+						<ProblemTierBadge tier={problem.tier} solvedacLinked={solvedacInfo.managed} size="md" />
 						<h1 className="text-2xl font-bold tracking-tight">
 							<MarkdownRenderer content={display.title} inline />
 						</h1>
@@ -220,6 +223,7 @@ export default async function ProblemDetailPage({ params, searchParams }: Props)
 			currentUserId={currentUserId}
 			isAdmin={isAdmin}
 			votePanelData={votePanelData}
+			solvedacInfo={solvedacInfo}
 			confirmedTags={votePanelData.confirmedTags}
 			breadcrumbItems={[{ label: "문제", href: "/problems" }, { label: display.title }]}
 			languages={languageInfos}

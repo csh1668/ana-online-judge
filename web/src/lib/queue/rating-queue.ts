@@ -73,6 +73,11 @@ async function tick(): Promise<void> {
 }
 
 async function process(job: RatingJob): Promise<void> {
+	if (job.kind === "recomputeProblemTier" || job.kind === "recomputeProblemTags") {
+		// solved.ac가 난이도·태그를 관리하는 문제는 AOJ 재계산을 건너뛴다. 순환 참조를 피하려고 동적 import.
+		const { isSolvedacManaged } = await import("@/lib/services/solvedac-problems");
+		if (await isSolvedacManaged(job.problemId)) return;
+	}
 	if (job.kind === "recomputeProblemTier") {
 		const before = await readProblemTier(job.problemId);
 		const after = await recomputeProblemTier(job.problemId);

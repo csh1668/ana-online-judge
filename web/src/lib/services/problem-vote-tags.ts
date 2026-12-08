@@ -7,6 +7,7 @@ import {
 	makeAcceptRateStatsSubquery,
 	makeCanonicalSolverStatsSubquery,
 } from "@/lib/services/solved-clause";
+import { solvedacLinkedSelect } from "@/lib/services/solvedac-problems";
 import { getAncestorChain } from "@/lib/tags/tree-queries";
 
 export const MAX_TAGS_PER_VOTE = 10;
@@ -100,6 +101,7 @@ export async function listConfirmedTagsForProblem(problemId: number): Promise<Ta
 			slug: algorithmTags.slug,
 			name: algorithmTags.name,
 			description: algorithmTags.description,
+			solvedacKey: algorithmTags.solvedacKey,
 			createdBy: algorithmTags.createdBy,
 			updatedBy: algorithmTags.updatedBy,
 			createdAt: algorithmTags.createdAt,
@@ -137,6 +139,7 @@ export interface ProblemByTagRow {
 	useFullJudge: boolean;
 	isPublic: boolean;
 	tier: number;
+	solvedacLinked: boolean;
 	submissionCount: number;
 	effectiveSubmissions: number;
 	solvedUsers: number;
@@ -194,6 +197,7 @@ export async function listProblemsByTag(
 			useFullJudge: problems.useFullJudge,
 			isPublic: problems.isPublic,
 			tier: problems.tier,
+			solvedacLinked: solvedacLinkedSelect(),
 			submissionCount: sql<number>`COALESCE(${statsSq.totalSubmissions}, 0)`,
 			effectiveSubmissions: sql<number>`COALESCE(${statsSq.effectiveSubmissions}, 0)`,
 			solvedUsers: sql<number>`COALESCE(${statsSq.solvedUsers}, 0)`,

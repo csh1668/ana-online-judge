@@ -198,6 +198,7 @@ export default async function ContestDetailPage({ params }: { params: Promise<{ 
 														isSolved={isSolved}
 														score={score}
 														tier={cp.problem.tier}
+														solvedacLinked={cp.problem.solvedacLinked}
 													/>
 												</TableCell>
 												<TableCell className="text-right tabular-nums">

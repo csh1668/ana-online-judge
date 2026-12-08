@@ -13,7 +13,7 @@ import {
 	users,
 } from "@/db/schema";
 import { getSessionInfo, requireAdmin } from "@/lib/auth-utils";
-import { userDisplayHandle, userDisplayJoin } from "@/lib/db/user-display";
+import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 import { isContestOperator } from "@/lib/services/contest-operators";
 
 export interface ScoreboardEntry {
@@ -23,6 +23,7 @@ export interface ScoreboardEntry {
 	name: string;
 	mainExternalSite: ExternalSite | null;
 	mainExternalRating: number | null;
+	solvedacTier: number | null;
 	totalScore: number;
 	penalty: number; // in minutes
 	maxSubmissionTime: number; // 최대 제출 시간 (minutes from contest start, 늦을수록 불리)
@@ -146,10 +147,12 @@ export async function getScoreboard(contestId: number, viewAsParticipant = false
 			name: users.name,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			solvedacTier: userDisplaySolvedacJoin.table.tier,
 		})
 		.from(contestParticipants)
 		.innerJoin(users, eq(contestParticipants.userId, users.id))
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(eq(contestParticipants.contestId, contestId));
 
 	// Get all submissions for this contest
@@ -186,6 +189,7 @@ export async function getScoreboard(contestId: number, viewAsParticipant = false
 			name: participant.name,
 			mainExternalSite: participant.mainExternalSite,
 			mainExternalRating: participant.mainExternalRating,
+			solvedacTier: participant.solvedacTier,
 			totalScore: 0,
 			penalty: 0,
 			maxSubmissionTime: 0, // 최대 제출 시간 (minutes from contest start)

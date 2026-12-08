@@ -14,6 +14,8 @@ import {
 	problemReviewers,
 	problemSources,
 	problems,
+	solvedacLinks,
+	solvedacProblems,
 	sources,
 	submissions,
 	type Translations,
@@ -32,6 +34,14 @@ import {
 	makeCanonicalSolverStatsSubquery,
 	userSolvedProblemFilterSql,
 } from "@/lib/services/solved-clause";
+import { deleteOutbox } from "@/lib/services/solvedac-outbox";
+import {
+	enqueueProblemRemove,
+	getLinkState,
+	solvedacLinkedSelect,
+	syncSolvedacProblem,
+} from "@/lib/services/solvedac-problems";
+import { enqueueAllStandingsForProblem } from "@/lib/services/solvedac-standings";
 import { getAncestorChain, getDescendantIds } from "@/lib/sources/tree-queries";
 import { deleteAllProblemFiles, uploadFile } from "@/lib/storage";
 import { nowIso, resolveDisplay } from "@/lib/utils/translations";
@@ -110,8 +120,10 @@ export async function getAdminProblems(options?: {
 				testcaseCount: testcaseCountSql.as("testcase_count"),
 				submissionCount: submissionCountSql.as("submission_count"),
 				acceptedUserCount: acceptedUserCountSql.as("accepted_user_count"),
+				solvedacState: solvedacProblems.state,
 			})
 			.from(problems)
+			.leftJoin(solvedacProblems, eq(solvedacProblems.problemId, problems.id))
 			.where(whereClause)
 			.orderBy(orderBy)
 			.limit(limit)
@@ -294,11 +306,17 @@ export async function updateProblem(
 			passThreshold: problems.passThreshold,
 			problemType: problems.problemType,
 			hasSubtasks: problems.hasSubtasks,
+			maxScore: problems.maxScore,
 		})
 		.from(problems)
 		.where(eq(problems.id, id))
 		.limit(1);
 	if (!existing) throw new Error("문제를 찾을 수 없습니다.");
+
+	const linkState = await getLinkState(id);
+	if (data.problemType === "anigma" && (linkState === "active" || linkState === "paused")) {
+		throw new Error("solved.ac 연동 문제는 Anigma로 바꿀 수 없습니다. 먼저 연동을 해제해 주세요.");
+	}
 
 	const nextUseFullJudge = data.useFullJudge ?? existing.useFullJudge;
 	const nextPassThreshold =
@@ -360,10 +378,30 @@ export async function updateProblem(
 		.where(eq(problems.id, id))
 		.returning();
 
+	await syncSolvedacProblem(id);
+	if (
+		data.maxScore !== undefined &&
+		data.maxScore !== existing.maxScore &&
+		linkState === "active"
+	) {
+		try {
+			await enqueueAllStandingsForProblem(id);
+		} catch (err) {
+			console.error("[solvedac] enqueueAllStandingsForProblem failed", { id, err });
+		}
+	}
+
 	return updatedProblem;
 }
 
 export async function deleteProblem(id: number) {
+	const deleteLinkState = await getLinkState(id);
+	if (deleteLinkState === "active" || deleteLinkState === "paused") {
+		await enqueueProblemRemove(id);
+		await deleteOutbox("problem_upsert", `problem:${id}`);
+		await deleteOutbox("standing", `standing:%:${id}`);
+	}
+
 	try {
 		const deletedCount = await deleteAllProblemFiles(id);
 		console.log(`Deleted ${deletedCount} files for problem ${id} from MinIO`);
@@ -393,7 +431,7 @@ export async function getProblems(
 				search?: string;
 				sort?: GetProblemsSort;
 				order?: SortOrder;
-				filter?: "all" | "unsolved" | "solved" | "wrong" | "new" | "favorite";
+				filter?: "all" | "unsolved" | "solved" | "wrong" | "new" | "favorite" | "solvedac";
 				userId?: number;
 				includeUnavailable?: boolean;
 				sourceId?: number;
@@ -568,6 +606,10 @@ export async function getProblems(
 		}
 	}
 
+	if (filter === "solvedac") {
+		conditions.push(solvedacLinkedSelect());
+	}
+
 	const whereCondition = conditions.length > 0 ? and(...conditions) : undefined;
 
 	let orderBy: SQL;
@@ -620,6 +662,7 @@ export async function getProblems(
 			hasSubtasks: problems.hasSubtasks,
 			useFullJudge: problems.useFullJudge,
 			tier: problems.tier,
+			solvedacLinked: solvedacLinkedSelect(),
 			authorNames: sql<
 				string[]
 			>`COALESCE((SELECT array_agg(COALESCE(${col(users, users.name)}, ${col(problemAuthors, problemAuthors.externalName)})) FROM ${tbl(problemAuthors)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemAuthors, problemAuthors.userId)} WHERE ${col(problemAuthors, problemAuthors.problemId)} = ${col(problems, problems.id)}), ARRAY[]::text[])`,
@@ -676,16 +719,18 @@ export async function getProblemById(
 					username: string | null;
 					mainExternalSite: ExternalSite | null;
 					mainExternalRating: number | null;
+					solvedacTier: number | null;
 				}[]
-			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemAuthors, problemAuthors.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)})) FROM ${tbl(problemAuthors)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemAuthors, problemAuthors.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} WHERE ${col(problemAuthors, problemAuthors.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
+			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemAuthors, problemAuthors.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)}, 'solvedacTier', ${col(solvedacLinks, solvedacLinks.tier)})) FROM ${tbl(problemAuthors)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemAuthors, problemAuthors.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} LEFT JOIN ${tbl(solvedacLinks)} ON ${col(solvedacLinks, solvedacLinks.userId)} = ${col(users, users.id)} WHERE ${col(problemAuthors, problemAuthors.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
 			reviewers: sql<
 				{
 					name: string;
 					username: string | null;
 					mainExternalSite: ExternalSite | null;
 					mainExternalRating: number | null;
+					solvedacTier: number | null;
 				}[]
-			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemReviewers, problemReviewers.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)})) FROM ${tbl(problemReviewers)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemReviewers, problemReviewers.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} WHERE ${col(problemReviewers, problemReviewers.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
+			>`COALESCE((SELECT json_agg(json_build_object('name', COALESCE(${col(users, users.name)}, ${col(problemReviewers, problemReviewers.externalName)}), 'username', ${col(users, users.username)}, 'mainExternalSite', ${col(users, users.mainExternalSite)}, 'mainExternalRating', ${col(userExternalHandles, userExternalHandles.rating)}, 'solvedacTier', ${col(solvedacLinks, solvedacLinks.tier)})) FROM ${tbl(problemReviewers)} LEFT JOIN ${tbl(users)} ON ${col(users, users.id)} = ${col(problemReviewers, problemReviewers.userId)} LEFT JOIN ${tbl(userExternalHandles)} ON ${col(userExternalHandles, userExternalHandles.userId)} = ${col(users, users.id)} AND ${col(userExternalHandles, userExternalHandles.provider)} = ${col(users, users.mainExternalSite)} LEFT JOIN ${tbl(solvedacLinks)} ON ${col(solvedacLinks, solvedacLinks.userId)} = ${col(users, users.id)} WHERE ${col(problemReviewers, problemReviewers.problemId)} = ${col(problems, problems.id)}), '[]'::json)`,
 			referenceCodePath: problems.referenceCodePath,
 			maxScore: problems.maxScore,
 			createdAt: problems.createdAt,
@@ -881,6 +926,7 @@ export async function addProblemStaff(
 			.values({ problemId, userId: null, externalName: trimmed })
 			.onConflictDoNothing();
 	}
+	await syncSolvedacProblem(problemId);
 	return { success: true };
 }
 
@@ -891,6 +937,7 @@ export async function removeProblemStaff(
 ): Promise<{ success: boolean }> {
 	const table = staffTable(role);
 	await db.delete(table).where(and(eq(table.problemId, problemId), eq(table.id, staffId)));
+	await syncSolvedacProblem(problemId);
 	return { success: true };
 }
 
@@ -910,7 +957,7 @@ export async function upsertTranslation(
 	language: LanguageCode,
 	patch: { title: string; content: string; translatorId?: number | null }
 ): Promise<Translations> {
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		const [row] = await tx
 			.select({ translations: problems.translations })
 			.from(problems)
@@ -945,13 +992,15 @@ export async function upsertTranslation(
 
 		return validated as Translations;
 	});
+	await syncSolvedacProblem(problemId);
+	return result;
 }
 
 export async function deleteTranslation(
 	problemId: number,
 	language: LanguageCode
 ): Promise<Translations> {
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		const [row] = await tx
 			.select({ translations: problems.translations })
 			.from(problems)
@@ -983,13 +1032,15 @@ export async function deleteTranslation(
 
 		return validated as Translations;
 	});
+	await syncSolvedacProblem(problemId);
+	return result;
 }
 
 export async function promoteOriginal(
 	problemId: number,
 	language: LanguageCode
 ): Promise<Translations> {
-	return db.transaction(async (tx) => {
+	const result = await db.transaction(async (tx) => {
 		const [row] = await tx
 			.select({ translations: problems.translations })
 			.from(problems)
@@ -1017,6 +1068,8 @@ export async function promoteOriginal(
 
 		return validated as Translations;
 	});
+	await syncSolvedacProblem(problemId);
+	return result;
 }
 
 export async function searchProblemsForAdmin(query: string, limit = 10) {

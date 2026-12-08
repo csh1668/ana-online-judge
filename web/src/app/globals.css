@@ -42,6 +42,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-solvedac: var(--solvedac);
+  --color-solvedac-foreground: var(--solvedac-foreground);
   --color-header: var(--header);
   --color-header-foreground: var(--header-foreground);
   --color-popover-foreground: var(--popover-foreground);
@@ -105,6 +107,10 @@
   --shadow-md: 3px 3px 0 var(--secondary);
   --shadow-lg: 5px 5px 0 var(--primary);
   --shadow-xl: 6px 6px 0 var(--primary);
+
+  /* solved.ac brand green (#17CE3A); dark navy text keeps AA contrast */
+  --solvedac: #17CE3A;
+  --solvedac-foreground: #0A1629;
 
   /* Verdict tokens — light */
   --verdict-accepted: #2E7D5B;
@@ -172,6 +178,9 @@
   --shadow-md: 3px 3px 0 var(--secondary);
   --shadow-lg: 5px 5px 0 var(--accent);
   --shadow-xl: 6px 6px 0 var(--accent);
+
+  --solvedac: #17CE3A;
+  --solvedac-foreground: #0A1629;
 
   --verdict-accepted: #7BD4A3;
   --verdict-accepted-bg: rgba(46,125,91,0.15);

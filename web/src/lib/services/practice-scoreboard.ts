@@ -2,7 +2,7 @@ import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { ScoreboardEntry } from "@/actions/scoreboard";
 import { db } from "@/db";
 import { practiceProblems, practices, problems, submissions, testcases, users } from "@/db/schema";
-import { userDisplayHandle, userDisplayJoin } from "@/lib/db/user-display";
+import { userDisplayHandle, userDisplayJoin, userDisplaySolvedacJoin } from "@/lib/db/user-display";
 
 export async function getPracticeScoreboard(practiceId: number): Promise<{
 	practice: {
@@ -104,9 +104,11 @@ export async function getPracticeScoreboard(practiceId: number): Promise<{
 			name: users.name,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
+			solvedacTier: userDisplaySolvedacJoin.table.tier,
 		})
 		.from(users)
 		.leftJoin(userDisplayJoin.table, userDisplayJoin.on)
+		.leftJoin(userDisplaySolvedacJoin.table, userDisplaySolvedacJoin.on)
 		.where(inArray(users.id, participantIds));
 
 	const scoreboard: ScoreboardEntry[] = [];
@@ -118,6 +120,7 @@ export async function getPracticeScoreboard(practiceId: number): Promise<{
 			name: participant.name,
 			mainExternalSite: participant.mainExternalSite,
 			mainExternalRating: participant.mainExternalRating,
+			solvedacTier: participant.solvedacTier,
 			totalScore: 0,
 			penalty: 0,
 			maxSubmissionTime: 0,

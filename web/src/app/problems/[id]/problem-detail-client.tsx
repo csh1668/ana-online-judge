@@ -23,6 +23,7 @@ import { ProblemDetailSplit } from "./problem-detail-split";
 import { ProblemRanking } from "./problem-ranking";
 import { ProblemStatsBar } from "./problem-stats-bar";
 import { RejudgeHistoryPanel } from "./rejudge-history-panel";
+import { SolvedacManagedNotice } from "./solvedac-managed-notice";
 import { ProblemSubmitSection } from "./submit-section";
 import { TagsRevealRow } from "./tags-reveal-row";
 import { TierVotePanel } from "./tier-vote-panel";
@@ -50,12 +51,14 @@ interface ProblemDetailClientProps {
 		username: string | null;
 		mainExternalSite: ExternalSite | null;
 		mainExternalRating: number | null;
+		solvedacTier: number | null;
 	}[];
 	reviewers: {
 		name: string;
 		username: string | null;
 		mainExternalSite: ExternalSite | null;
 		mainExternalRating: number | null;
+		solvedacTier: number | null;
 	}[];
 	sources: { problemNumber: string | null; segments: { id: number; name: string }[] }[];
 	stats: ProblemStats;
@@ -66,6 +69,7 @@ interface ProblemDetailClientProps {
 	isAdmin: boolean;
 	contestId?: number;
 	votePanelData: ProblemVotePanelData;
+	solvedacInfo: { managed: boolean; solvedacProblemId: number | null };
 	confirmedTags: TagWithPath[];
 	breadcrumbItems: { label: string; href?: string }[];
 	/** 제출 가능한 활성 언어 (에디터 정보). */
@@ -88,6 +92,7 @@ export function ProblemDetailClient({
 	isAdmin,
 	contestId,
 	votePanelData,
+	solvedacInfo,
 	confirmedTags,
 	breadcrumbItems,
 	languages,
@@ -160,7 +165,12 @@ export function ProblemDetailClient({
 		/>
 	);
 
-	const voteSection = (
+	const voteSection = solvedacInfo.managed ? (
+		<SolvedacManagedNotice
+			problemId={problem.id}
+			solvedacProblemId={solvedacInfo.solvedacProblemId}
+		/>
+	) : (
 		<TierVotePanel
 			problemId={problem.id}
 			currentTier={problem.tier}
@@ -189,6 +199,7 @@ export function ProblemDetailClient({
 			username: string | null;
 			mainExternalSite: ExternalSite | null;
 			mainExternalRating: number | null;
+			solvedacTier: number | null;
 		}[]
 	) =>
 		people.map((p, i) => {
@@ -211,6 +222,7 @@ export function ProblemDetailClient({
 							username: p.username,
 							mainExternalSite: p.mainExternalSite,
 							mainExternalRating: p.mainExternalRating,
+							solvedacTier: p.solvedacTier,
 						}}
 						withLink
 					/>

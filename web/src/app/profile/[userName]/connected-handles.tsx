@@ -33,6 +33,7 @@ export function ConnectedHandlesCard({ handles }: { handles: ConnectedHandle[] }
 									username: h.handle,
 									mainExternalSite: h.provider,
 									mainExternalRating: h.rating,
+									solvedacTier: null,
 								}}
 							/>
 						</a>
