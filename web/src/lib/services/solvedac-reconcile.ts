@@ -11,6 +11,7 @@ import {
 	ensureSolvedacAccountId,
 	findUserIdByAccountId,
 	saveSolvedacLink,
+	upsertSolvedacLinkFromFeed,
 } from "./solvedac-accounts";
 import { requestFeedSync } from "./solvedac-feed";
 import { enqueueProblemRemove, enqueueProblemUpsert } from "./solvedac-problems";
@@ -65,40 +66,78 @@ async function reconcileProblems(report: ReconcileReport): Promise<void> {
 	}
 }
 
-/** solved.ac 계정 목록에서 소문자 accountId -> 연동 handle(없으면 null). */
-async function readRemoteLinks(): Promise<Map<string, string | null>> {
+type RemoteLink = { handle: string; tier: number | null; rating: number | null };
+
+/** solved.ac 계정 목록에서 소문자 accountId -> 연동 정보(없으면 null). */
+async function readRemoteLinks(): Promise<Map<string, RemoteLink | null>> {
 	const items = await readAllPages((after) => solvedacClient.listAccounts(after));
-	const map = new Map<string, string | null>();
+	const map = new Map<string, RemoteLink | null>();
 	for (const item of items) {
 		if (!isRecord(item) || typeof item.accountId !== "string") continue;
-		const linked = isRecord(item.linkedUser) ? item.linkedUser : null;
+		const l = isRecord(item.linkedUser) ? item.linkedUser : null;
+		const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 		map.set(
 			item.accountId.toLowerCase(),
-			typeof linked?.handle === "string" ? linked.handle : null
+			l && typeof l.handle === "string"
+				? { handle: l.handle, tier: num(l.tier), rating: num(l.rating) }
+				: null
 		);
 	}
 	return map;
 }
 
+async function applyRemoteLink(userId: number, link: RemoteLink): Promise<void> {
+	if (link.tier !== null && link.rating !== null) {
+		await upsertSolvedacLinkFromFeed(userId, {
+			handle: link.handle,
+			tier: link.tier,
+			rating: link.rating,
+		});
+	} else {
+		await saveSolvedacLink(userId, link.handle);
+	}
+}
+
+type LocalLink = { userId: number; accountId: string | null; handle: string };
+
+/** 원격 목록이 비었거나 로컬 연동의 절반 넘게 지우려 하면 삭제를 건너뛴다. */
+function deletionLooksSafe(total: number, toDelete: number, remoteSize: number): boolean {
+	if (toDelete === 0) return true;
+	if (remoteSize === 0) return false;
+	return !(toDelete > 5 && toDelete * 2 > total);
+}
+
 async function reconcileLinks(report: ReconcileReport): Promise<void> {
 	// 로컬 연동을 먼저 읽어 두면, 읽는 사이 새로 생긴 연동을 잘못 지우지 않는다.
-	const localRows = await db
-		.select({ userId: solvedacLinks.userId, accountId: users.solvedacAccountId })
+	const localRows: LocalLink[] = await db
+		.select({
+			userId: solvedacLinks.userId,
+			accountId: users.solvedacAccountId,
+			handle: solvedacLinks.handle,
+		})
 		.from(solvedacLinks)
 		.innerJoin(users, eq(users.id, solvedacLinks.userId));
 	const remote = await readRemoteLinks();
-	const localIds = new Set(localRows.map((r) => r.userId));
-	for (const [accountId, handle] of remote) {
-		if (!handle) continue;
+	const localById = new Map(localRows.map((r) => [r.userId, r]));
+	for (const [accountId, link] of remote) {
+		if (!link) continue;
 		const userId = await findUserIdByAccountId(accountId);
-		if (userId === null || localIds.has(userId)) continue;
-		await saveSolvedacLink(userId, handle);
+		if (userId === null) continue;
+		const local = localById.get(userId);
+		if (local && local.handle === link.handle) continue;
+		await applyRemoteLink(userId, link);
 		report.linksFixed++;
 	}
-	for (const r of localRows) {
-		if (!r.accountId || remote.get(r.accountId.toLowerCase())) continue;
-		await deleteSolvedacLink(r.userId);
-		report.linksFixed++;
+	const stale = localRows.filter((r) => !r.accountId || !remote.get(r.accountId.toLowerCase()));
+	if (deletionLooksSafe(localRows.length, stale.length, remote.size)) {
+		for (const r of stale) {
+			await deleteSolvedacLink(r.userId);
+			report.linksFixed++;
+		}
+	} else {
+		console.error(
+			`[solvedac] reconcile links: skipped deleting ${stale.length}/${localRows.length} local links (remote list ${remote.size})`
+		);
 	}
 	if (report.linksFixed > 0) await requestFeedSync();
 }
@@ -149,6 +188,7 @@ export async function runDailyReconcile(): Promise<ReconcileReport> {
 	}
 }
 
+/** 스냅샷은 solved.ac의 해당 계정 기록을 (active 문제 범위에서) 우리 계산 결과로 교체한다. */
 export async function snapshotAccount(
 	username: string
 ): Promise<{ ok: true; count: number } | { ok: false; code: string }> {
@@ -160,9 +200,9 @@ export async function snapshotAccount(
 	if (!user) return { ok: false, code: "USER_NOT_FOUND" };
 	const accountId = await ensureSolvedacAccountId(user.id);
 	if (!accountId) return { ok: false, code: "NO_ACCOUNT" };
-	const standings = [...(await computeUserStandings(user.id, await loadActiveProblems()))]
-		.slice(0, SNAPSHOT_LIMIT)
-		.map(([problemId, s]) => ({ problemId: String(problemId), ...s }));
+	const computed = await computeUserStandings(user.id, await loadActiveProblems());
+	if (computed.size > SNAPSHOT_LIMIT) return { ok: false, code: "SNAPSHOT_TOO_LARGE" };
+	const standings = [...computed].map(([problemId, s]) => ({ problemId: String(problemId), ...s }));
 	try {
 		await solvedacClient.postSnapshot(accountId, {
 			asOf: new Date().toISOString(),

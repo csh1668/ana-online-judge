@@ -9,7 +9,7 @@ import {
 	submissions,
 	users,
 } from "@/db/schema";
-import { getLastRateLimitRemaining, solvedacClient } from "@/lib/solvedac/client";
+import { getLastRateLimitRemaining, SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { computeStanding, type StandingRow } from "@/lib/solvedac/standing";
 import type { ListPage, SolvedacStandingInput } from "@/lib/solvedac/types";
 import { getSiteSetting, setSiteSetting } from "./settings";
@@ -37,7 +37,10 @@ export async function readAllPages(
 	let after: string | undefined;
 	for (let i = 0; i < MAX_PAGES; i++) {
 		const page = await fetchPage(after);
-		if (Array.isArray(page?.items)) out.push(...page.items);
+		if (!Array.isArray(page?.items)) {
+			throw new SolvedacError("transient", "MALFORMED_RESPONSE", 200);
+		}
+		out.push(...page.items);
 		const remaining = getLastRateLimitRemaining();
 		if (remaining !== null && remaining < RATE_LIMIT_FLOOR) {
 			throw new ReconcileAbort(`rate limit remaining ${remaining}`);
@@ -45,7 +48,7 @@ export async function readAllPages(
 		if (!page?.next) return out;
 		after = page.next;
 	}
-	return out;
+	throw new SolvedacError("transient", "TOO_MANY_PAGES", 200);
 }
 
 export async function loadActiveProblems(): Promise<Map<number, number>> {
@@ -186,14 +189,26 @@ export async function reconcileStandings(progress: {
 	standingsRequeued: number;
 }): Promise<void> {
 	const stored = Number(await getSiteSetting(ACCOUNT_OFFSET_KEY));
-	const cursor = Number.isInteger(stored) && stored > 0 ? stored : 0;
-	const batch = await nextCandidates(cursor);
+	let cursor = Number.isInteger(stored) && stored > 0 ? stored : 0;
+	let batch = await nextCandidates(cursor);
+	// 지난번이 딱 한 묶음이어서 이번 조회가 비면, 오늘 바로 처음부터 다시 시작한다.
+	if (batch.length === 0 && cursor > 0) {
+		cursor = 0;
+		batch = await nextCandidates(0);
+	}
 	const active = await loadActiveProblems();
 	let last = cursor;
 	try {
 		for (const c of batch) {
-			progress.standingsRequeued += await reconcileOneAccount(c.id, c.accountId, active);
-			progress.accountsChecked++;
+			try {
+				progress.standingsRequeued += await reconcileOneAccount(c.id, c.accountId, active);
+				progress.accountsChecked++;
+			} catch (e) {
+				if (e instanceof ReconcileAbort) throw e;
+				if (e instanceof SolvedacError && e.kind === "rate_limited") throw e;
+				// 한 계정의 오류가 이후 계정을 막지 않도록 기록하고 넘어간다.
+				console.error(`[solvedac] reconcile standings failed for user ${c.id}:`, e);
+			}
 			last = c.id;
 		}
 		last = batch.length < DAILY_ACCOUNT_LIMIT ? 0 : last;
