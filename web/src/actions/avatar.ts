@@ -6,7 +6,7 @@ import { AvatarError, removeUserAvatar, setUserAvatar } from "@/lib/services/ava
 
 type AvatarActionResult<T> = ({ success: true } & T) | { success: false; error: string };
 
-const IMPERSONATING = "가장 중에는 프로필 사진을 바꿀 수 없습니다.";
+const IMPERSONATING = "대리 로그인 중에는 프로필 사진을 바꿀 수 없습니다.";
 
 async function runAvatarChange<T extends object>(
 	change: (userId: number) => Promise<T>

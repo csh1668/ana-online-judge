@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PageShell } from "@/components/layout/page-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AvatarUploader } from "./avatar-uploader";
 import { ConnectedHandlesForm } from "./connected-handles-form";
 import { ProfileForm } from "./profile-form";
 import { SolvedacLinkRow } from "./solvedac-link-row";
@@ -43,6 +44,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Sea
 				<PageHeader title="설정" />
 				<CardContent>
 					<h3 className="text-sm font-semibold mb-3">프로필</h3>
+					<AvatarUploader
+						name={user.name}
+						avatarUrl={user.avatarUrl}
+						canEdit={!session?.user?.impersonator}
+					/>
 					<ProfileForm initial={{ name: user.name, bio: user.bio }} />
 				</CardContent>
 			</Card>
