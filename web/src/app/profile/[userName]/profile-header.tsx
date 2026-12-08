@@ -74,15 +74,6 @@ export function ProfileHeader({
 								}}
 							/>
 						</h1>
-						{user.solvedacHandle !== null ? (
-							<span className="text-sm text-muted-foreground">
-								solved.ac {user.solvedacRating ?? 0}
-							</span>
-						) : (
-							user.aojRating !== null && (
-								<span className="text-sm text-muted-foreground">AOJ {user.aojRating}</span>
-							)
-						)}
 						{isOwner && (
 							<Button size="sm" variant="ghost" asChild>
 								<Link href="/settings" aria-label="설정">
