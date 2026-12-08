@@ -9,6 +9,7 @@ import { FEED_CURSOR_KEY } from "@/lib/services/solvedac-feed";
 import * as statsSvc from "@/lib/services/solvedac-outbox";
 import * as linkSvc from "@/lib/services/solvedac-problems";
 import { snapshotAccount } from "@/lib/services/solvedac-reconcile";
+import * as catalogSvc from "@/lib/services/solvedac-tag-catalog";
 import * as tagSvc from "@/lib/services/solvedac-tags";
 import { getLastRateLimitRemaining, RATE_REMAINING_KEY } from "@/lib/solvedac/client";
 import { getSolvedacConfig, isSolvedacEnabled } from "@/lib/solvedac/config";
@@ -147,4 +148,40 @@ export async function snapshotSolvedacAccountAction(username: string) {
 	const name = username.trim();
 	if (!name) return { ok: false as const, code: "USER_NOT_FOUND" };
 	return snapshotAccount(name);
+}
+
+export type SolvedacCatalogTag = catalogSvc.SolvedacCatalogTag;
+export type SolvedacTagCatalogResult =
+	| { ok: true; tags: SolvedacCatalogTag[] }
+	| { ok: false; reason: "NOT_CONFIGURED" | "FETCH_FAILED" };
+
+export async function listSolvedacTagCatalogAction(): Promise<SolvedacTagCatalogResult> {
+	await requireAdmin();
+	if (!isSolvedacEnabled()) return { ok: false, reason: "NOT_CONFIGURED" };
+	try {
+		return { ok: true, tags: await catalogSvc.listSolvedacTagCatalog() };
+	} catch {
+		return { ok: false, reason: "FETCH_FAILED" };
+	}
+}
+
+export async function refreshSolvedacTagCatalogAction() {
+	await requireAdmin();
+	await catalogSvc.refreshSolvedacTagCatalog();
+	revalidatePath("/admin/solvedac");
+}
+
+export async function mapSuggestedSolvedacTagsAction(): Promise<{ count: number }> {
+	await requireAdmin();
+	const tags = await catalogSvc.listSolvedacTagCatalog();
+	let count = 0;
+	const usedTagIds = new Set<number>();
+	for (const t of tags) {
+		if (!t.suggestedTag || t.mappedTag || usedTagIds.has(t.suggestedTag.id)) continue;
+		usedTagIds.add(t.suggestedTag.id);
+		await tagSvc.mapSolvedacTagKey(t.key, t.suggestedTag.id);
+		count++;
+	}
+	revalidatePath("/admin/solvedac");
+	return { count };
 }

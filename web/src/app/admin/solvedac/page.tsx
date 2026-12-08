@@ -5,6 +5,7 @@ import {
 	getSolvedacStatusAction,
 	isSolvedacEnabledAction,
 	listSolvedacAdminProblemsAction,
+	listSolvedacTagCatalogAction,
 	listSolvedacTagMappingAction,
 } from "@/actions/admin/solvedac";
 import { SelectionProvider } from "@/components/admin/selection-context";
@@ -22,6 +23,7 @@ import { SnapshotForm } from "./_components/snapshot-form";
 import { SolvedacProblemsTable } from "./_components/solvedac-problems-table";
 import { SolvedacToolbar } from "./_components/solvedac-toolbar";
 import { StatusSummary } from "./_components/status-summary";
+import { TagCatalogSection } from "./_components/tag-catalog-section";
 import { TagMappingTable } from "./_components/tag-mapping-table";
 
 export const metadata: Metadata = {
@@ -98,8 +100,16 @@ async function ProblemsTab({ params }: { params: SearchParams }) {
 }
 
 async function TagsTab() {
-	const { unmapped, mapped } = await listSolvedacTagMappingAction();
-	return <TagMappingTable unmapped={unmapped} mapped={mapped} />;
+	const [{ unmapped, mapped }, catalog] = await Promise.all([
+		listSolvedacTagMappingAction(),
+		listSolvedacTagCatalogAction(),
+	]);
+	return (
+		<>
+			<TagMappingTable unmapped={unmapped} mapped={mapped} />
+			<TagCatalogSection catalog={catalog} />
+		</>
+	);
 }
 
 async function StatusTab() {

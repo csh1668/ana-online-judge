@@ -185,7 +185,23 @@ async function listPage(
 	return page;
 }
 
+export type SolvedacRawTag = {
+	key: string;
+	isMeta: boolean;
+	parents: string[];
+	names: Record<string, string>;
+	aliases: string[];
+	problemCount: number;
+};
+
 export const solvedacClient = {
+	async getTags(): Promise<SolvedacRawTag[]> {
+		const res = await request<{ tags?: SolvedacRawTag[] }>("GET", `${SOLVEDAC_API_BASE}/tags`);
+		if (!Array.isArray(res?.tags)) {
+			throw new SolvedacError("transient", "MALFORMED_RESPONSE", 200);
+		}
+		return res.tags;
+	},
 	upsertProblems: (items: SolvedacProblemInput[]) =>
 		writeBatch<ProblemWriteResult>("/problems", { problems: items }),
 	removeProblems: (problemIds: string[]) =>
