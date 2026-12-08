@@ -6,7 +6,7 @@ import { isSolvedacEnabled } from "./config";
 
 const TICK_MS = 5000;
 const LOCK_KEY = "solvedac:outbox";
-const LOCK_TTL_SEC = 30;
+const LOCK_TTL_SEC = 60;
 
 let timer: ReturnType<typeof setInterval> | null = null;
 let running = false;

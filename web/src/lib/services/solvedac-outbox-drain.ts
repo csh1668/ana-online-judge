@@ -2,13 +2,16 @@ import "server-only";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { type SolvedacOutboxKind, solvedacOutbox } from "@/db/schema";
-import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
+import { getLastRateLimitRemaining, SolvedacError, solvedacClient } from "@/lib/solvedac/client";
 import { problemPayloadHash } from "@/lib/solvedac/payloads";
 import { backoffMs } from "@/lib/solvedac/response";
 import type { SolvedacProblemInput, SolvedacStandingInput } from "@/lib/solvedac/types";
 import { markProblemRefused, markProblemSent } from "./solvedac-problems";
 
 const BATCH_LIMIT = 100;
+const TIME_BUDGET_MS = 20_000;
+/** 쓰기 한 번이 5유닛이므로 이보다 남으면 다음 틱에 이어서 보낸다. */
+const RATE_LIMIT_FLOOR = 20;
 const DEFAULT_RATE_LIMIT_PAUSE_MS = 60_000;
 const FORBIDDEN_PAUSE_MS = 10 * 60_000;
 const KIND_ORDER: SolvedacOutboxKind[] = [
@@ -17,6 +20,11 @@ const KIND_ORDER: SolvedacOutboxKind[] = [
 	"standing",
 	"account_remove",
 ];
+
+interface DrainCtx {
+	deadline: number;
+	stopped: boolean;
+}
 
 type Row = typeof solvedacOutbox.$inferSelect;
 type Outcome =
@@ -108,8 +116,12 @@ const sameRow = (row: Row) =>
 		sql`${solvedacOutbox.payload} = ${JSON.stringify(row.payload)}::jsonb`
 	);
 
-async function deleteRow(row: Row): Promise<void> {
-	await db.delete(solvedacOutbox).where(sameRow(row));
+async function deleteRow(row: Row): Promise<boolean> {
+	const r = await db
+		.delete(solvedacOutbox)
+		.where(sameRow(row))
+		.returning({ id: solvedacOutbox.id });
+	return r.length > 0;
 }
 
 async function backoffRows(rows: Row[], code: string): Promise<void> {
@@ -125,11 +137,13 @@ async function backoffRows(rows: Row[], code: string): Promise<void> {
 	}
 }
 
-async function failRow(row: Row, code: string): Promise<void> {
-	await db
+async function failRow(row: Row, code: string): Promise<boolean> {
+	const r = await db
 		.update(solvedacOutbox)
 		.set({ failedPermanently: true, lastError: code })
-		.where(sameRow(row));
+		.where(sameRow(row))
+		.returning({ id: solvedacOutbox.id });
+	return r.length > 0;
 }
 
 async function applyOutcome(row: Row, o: Outcome): Promise<boolean> {
@@ -137,8 +151,8 @@ async function applyOutcome(row: Row, o: Outcome): Promise<boolean> {
 		await backoffRows([row], o.code);
 		return false;
 	}
-	if (o.t === "delete") await deleteRow(row);
-	else await failRow(row, o.code);
+	const matched = o.t === "delete" ? await deleteRow(row) : await failRow(row, o.code);
+	if (!matched) return false;
 	await o.after?.();
 	return o.t === "delete";
 }
@@ -156,10 +170,18 @@ async function applyResults(handler: Handler, rows: Row[], results: Result[]): P
 
 type BatchResult = { sent: number; pauseMs: number | null };
 
+async function failSingle(row: Row, code: string): Promise<void> {
+	if (!(await failRow(row, code))) return;
+	if (row.kind === "problem_upsert") {
+		await markProblemRefused(Number(upsertPayload(row).problemId), code);
+	}
+}
+
 async function onRequestError(
 	handler: Handler,
 	rows: Row[],
-	e: SolvedacError
+	e: SolvedacError,
+	ctx: DrainCtx
 ): Promise<BatchResult> {
 	if (e.kind === "rate_limited") {
 		return {
@@ -172,31 +194,34 @@ async function onRequestError(
 	}
 	if (e.kind === "bad_request") {
 		if (rows.length === 1) {
-			await failRow(rows[0], e.code);
+			await failSingle(rows[0], e.code);
 			return { sent: 0, pauseMs: null };
 		}
-		return sendEach(handler, rows);
+		return sendEach(handler, rows, ctx);
 	}
 	await backoffRows(rows, e.code);
 	return { sent: 0, pauseMs: null };
 }
 
-async function sendEach(handler: Handler, rows: Row[]): Promise<BatchResult> {
+async function sendEach(handler: Handler, rows: Row[], ctx: DrainCtx): Promise<BatchResult> {
 	let sent = 0;
 	for (const row of rows) {
-		const r = await sendBatch(handler, [row]);
+		if (ctx.stopped || Date.now() >= ctx.deadline) break;
+		const r = await sendBatch(handler, [row], ctx);
 		sent += r.sent;
 		if (r.pauseMs !== null) return { sent, pauseMs: r.pauseMs };
 	}
 	return { sent, pauseMs: null };
 }
 
-async function sendBatch(handler: Handler, rows: Row[]): Promise<BatchResult> {
+async function sendBatch(handler: Handler, rows: Row[], ctx: DrainCtx): Promise<BatchResult> {
 	try {
 		const results = await handler.send(rows);
+		const remaining = getLastRateLimitRemaining();
+		if (remaining !== null && remaining < RATE_LIMIT_FLOOR) ctx.stopped = true;
 		return { sent: await applyResults(handler, rows, results), pauseMs: null };
 	} catch (e) {
-		if (e instanceof SolvedacError) return onRequestError(handler, rows, e);
+		if (e instanceof SolvedacError) return onRequestError(handler, rows, e, ctx);
 		throw e;
 	}
 }
@@ -216,12 +241,19 @@ function dueRows(kind: SolvedacOutboxKind): Promise<Row[]> {
 		.limit(BATCH_LIMIT);
 }
 
-export async function drainOutboxOnce(): Promise<{ sent: number; pausedUntil: number | null }> {
+export async function drainOutboxOnce(
+	opts: { timeBudgetMs?: number } = {}
+): Promise<{ sent: number; pausedUntil: number | null }> {
+	const ctx: DrainCtx = {
+		deadline: Date.now() + (opts.timeBudgetMs ?? TIME_BUDGET_MS),
+		stopped: false,
+	};
 	let sent = 0;
 	for (const kind of KIND_ORDER) {
+		if (ctx.stopped || Date.now() >= ctx.deadline) break;
 		const rows = await dueRows(kind);
 		if (rows.length === 0) continue;
-		const r = await sendBatch(HANDLERS[kind], rows);
+		const r = await sendBatch(HANDLERS[kind], rows, ctx);
 		sent += r.sent;
 		if (r.pauseMs !== null) return { sent, pausedUntil: Date.now() + r.pauseMs };
 	}
