@@ -1,6 +1,11 @@
 import "server-only";
 
-import { SOLVEDAC_API_BASE, SOLVEDAC_OJ_ID, type SolvedacConfig } from "./config";
+import {
+	getSolvedacConfig,
+	SOLVEDAC_API_BASE,
+	SOLVEDAC_OJ_ID,
+	type SolvedacConfig,
+} from "./config";
 import { classifyResponse, type ResponseClass } from "./response";
 import type {
 	AccountWriteResult,
