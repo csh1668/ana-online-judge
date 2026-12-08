@@ -12,11 +12,11 @@ import { deleteOutbox, enqueueOutbox } from "./solvedac-outbox";
 
 export async function ensureSolvedacAccountId(userId: number): Promise<string | null> {
 	const [user] = await db
-		.select({ contestId: users.contestId })
+		.select({ contestId: users.contestId, deletedAt: users.deletedAt })
 		.from(users)
 		.where(eq(users.id, userId))
 		.limit(1);
-	if (!user || user.contestId != null) return null;
+	if (!user || user.contestId != null || user.deletedAt != null) return null;
 	return solvedacAccountIdFor(userId);
 }
 
