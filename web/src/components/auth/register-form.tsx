@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleSignInButton } from "./google-sign-in-button";
+import { TermsNotice } from "./terms-notice";
 
 interface RegisterFormProps {
 	registrationOpen?: boolean;
@@ -138,6 +139,7 @@ export function RegisterForm({
 						</div>
 					)}
 					<GoogleSignInButton className="w-full" />
+					<TermsNotice />
 				</CardContent>
 				<CardFooter>
 					<p className="text-sm text-muted-foreground text-center w-full">
@@ -271,6 +273,7 @@ export function RegisterForm({
 							<GoogleSignInButton className="w-full" disabled={isLoading} />
 						</>
 					)}
+					<TermsNotice />
 					<p className="text-sm text-muted-foreground text-center">
 						이미 계정이 있으신가요?{" "}
 						<Link href="/login" className="text-primary hover:underline">

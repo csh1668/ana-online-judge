@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { GoogleSignInButton } from "./google-sign-in-button";
+import { TermsNotice } from "./terms-notice";
 
 interface LoginFormProps {
 	registrationOpen?: boolean;
@@ -111,6 +112,7 @@ export function LoginForm({ registrationOpen = true, googleOAuthEnabled = false 
 								</div>
 							</div>
 							<GoogleSignInButton className="w-full" disabled={isLoading} />
+							<TermsNotice />
 						</>
 					)}
 					{registrationOpen && (
