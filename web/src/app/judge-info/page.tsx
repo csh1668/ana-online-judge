@@ -100,20 +100,20 @@ export default async function JudgeInfoPage() {
 						<h3 className="text-sm font-semibold text-foreground mb-1">채점 방식</h3>
 						<ul className="list-disc list-inside space-y-1">
 							<li>
-								<strong>ICPC</strong> — 표준 입출력 비교. 프로그램의 출력을 정답과 비교하여
+								<strong>ICPC</strong>: 표준 입출력 비교. 프로그램의 출력을 정답과 비교하여
 								채점합니다.
 							</li>
 							<li>
-								<strong>Special Judge</strong> — testlib.h 기반 커스텀 체커로 채점합니다. 여러
-								정답이 가능한 문제에 사용됩니다.
+								<strong>스페셜 저지</strong>: 출력한 답을 검증하는 코드를 통해서 정답 유무를
+								결정합니다. 정답이 여러가지인 경우에 사용합니다.
 							</li>
 							<li>
-								<strong>인터랙티브</strong> — 프로그램이 인터랙터와 표준 입출력으로 질의와 응답을
-								주고받으며 채점됩니다. 출력 후에는 반드시 flush해야 합니다.
+								<strong>인터랙티브</strong>: 프로그램이 인터랙터와 표준 입출력으로 질의와 응답을
+								주고받으며 채점됩니다.
 							</li>
 							<li>
-								<strong>투 스텝</strong> — 같은 프로그램을 두 번 실행합니다. 1단계의 출력이 변환기를
-								거쳐 2단계의 입력으로 전달되며, 두 단계의 결과를 함께 채점합니다.
+								<strong>투 스텝</strong>: 같은 프로그램을 두 번 실행합니다. 두 단계의 결과를 함께
+								채점합니다.
 							</li>
 						</ul>
 					</div>
