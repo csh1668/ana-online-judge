@@ -3,15 +3,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@font-face {
-  font-family: "Mulmaru";
-  font-weight: normal;
-  font-display: swap;
-  src: url("/fonts/Mulmaru.woff2") format("woff2");
-}
-
 @theme inline {
-  --font-mulmaru: "Mulmaru", sans-serif;
+  --font-mulmaru: var(--font-mulmaru-face), sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;

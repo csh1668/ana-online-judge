@@ -19,6 +19,7 @@ import { ProblemTypeBadges } from "@/components/problems/problem-type-badges";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { getContestStatus } from "@/lib/contest-utils";
+import { getProblemLayoutMode } from "@/lib/problem-layout-server";
 
 export async function generateMetadata({
 	params,
@@ -204,8 +205,11 @@ export default async function ContestProblemPage({
 		</div>
 	);
 
+	const initialLayoutMode = await getProblemLayoutMode();
+
 	return (
 		<ProblemDetailClient
+			initialLayoutMode={initialLayoutMode}
 			problem={{
 				id: problem.id,
 				title: problem.title,
