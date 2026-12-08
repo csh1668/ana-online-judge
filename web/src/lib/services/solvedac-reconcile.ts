@@ -128,7 +128,7 @@ async function reconcileLinks(report: ReconcileReport): Promise<void> {
 		await applyRemoteLink(userId, link);
 		report.linksFixed++;
 	}
-	const stale = localRows.filter((r) => !r.accountId || !remote.get(r.accountId.toLowerCase()));
+	const stale = localRows.filter((r) => r.accountId && !remote.get(r.accountId.toLowerCase()));
 	if (deletionLooksSafe(localRows.length, stale.length, remote.size)) {
 		for (const r of stale) {
 			await deleteSolvedacLink(r.userId);
