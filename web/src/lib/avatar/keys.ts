@@ -32,3 +32,30 @@ export function avatarKeyFromUrl(url: string | null | undefined): string | null 
 export function isExternalAvatarUrl(url: string | null | undefined): boolean {
 	return !!url && !url.startsWith(SERVED_PREFIX);
 }
+
+/** 업로드 직후 DB 반영 전 객체를 GC가 지우지 않도록 두는 유예. */
+export const AVATAR_GC_GRACE_MS = 3_600_000;
+
+/**
+ * GC 대상 고르기: 어떤 avatar_url도 가리키지 않고 유예 시간보다 오래된 객체 키.
+ * referenced는 목록에 있는 객체 중 참조되는 수.
+ */
+export function selectOrphanAvatarKeys(
+	objects: { key: string; lastModified: Date }[],
+	avatarUrls: (string | null)[],
+	nowMs: number
+): { orphans: string[]; referenced: number } {
+	const live = new Set<string>();
+	for (const url of avatarUrls) {
+		const key = avatarKeyFromUrl(url);
+		if (key) live.add(key);
+	}
+	const cutoff = nowMs - AVATAR_GC_GRACE_MS;
+	const orphans: string[] = [];
+	let referenced = 0;
+	for (const o of objects) {
+		if (live.has(o.key)) referenced++;
+		else if (o.lastModified.getTime() < cutoff) orphans.push(o.key);
+	}
+	return { orphans, referenced };
+}
