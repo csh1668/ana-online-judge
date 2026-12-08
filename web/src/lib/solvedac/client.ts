@@ -1,6 +1,10 @@
 import "server-only";
 
-import { getSolvedacConfig, SOLVEDAC_API_BASE, SOLVEDAC_OJ_ID } from "./config";
+import {
+	SOLVEDAC_API_BASE,
+	SOLVEDAC_OJ_ID,
+	type SolvedacConfig,
+} from "./config";
 import { classifyResponse, type ResponseClass } from "./response";
 import type {
 	AccountWriteResult,
@@ -15,7 +19,7 @@ import type {
 
 const TIMEOUT_MS = 15_000;
 const LIST_LIMIT = 1000;
-const OAUTH_BASE = "https://solved.ac/oauth";
+const OAUTH_BASE = `${SOLVEDAC_API_BASE}/oauth`;
 const JUDGE_BASE = `${SOLVEDAC_API_BASE}/judges/${SOLVEDAC_OJ_ID}`;
 
 export class SolvedacError extends Error {
@@ -72,9 +76,15 @@ function buildUrl(url: string, query?: RequestOptions["query"]): string {
 	return qs ? `${url}?${qs}` : url;
 }
 
+function requireConfig(): SolvedacConfig {
+	const config = requireConfig();
+		throw new SolvedacError("forbidden", "NOT_CONFIGURED", 0, "solved.ac 연동이 설정되지 않았습니다.");
+	}
+	return config;
+}
+
 async function request<T>(method: string, url: string, opts: RequestOptions = {}): Promise<T> {
-	const config = getSolvedacConfig();
-	if (!config)
+	const config = requireConfig();
 		throw new SolvedacError(
 			"forbidden",
 			"NOT_CONFIGURED",
@@ -105,6 +115,7 @@ async function request<T>(method: string, url: string, opts: RequestOptions = {}
 			body,
 			signal: AbortSignal.timeout(TIMEOUT_MS),
 			cache: "no-store",
+			redirect: "error",
 		});
 		text = await res.text();
 	} catch (e) {
@@ -144,6 +155,9 @@ const accountPath = (accountId: string) => `/accounts/${encodeURIComponent(accou
 
 async function writeBatch<T>(path: string, body: unknown): Promise<T[]> {
 	const res = await request<{ results: T[] }>("POST", judge(path), { json: body });
+	if (!Array.isArray(res?.results)) {
+		throw new SolvedacError("transient", "MALFORMED_RESPONSE", 200);
+	}
 	return res.results;
 }
 
@@ -188,8 +202,7 @@ export const solvedacClient = {
 		codeVerifier: string;
 		redirectUri: string;
 	}): Promise<{ accessToken: string }> {
-		const config = getSolvedacConfig();
-		if (!config)
+		const config = requireConfig();
 			throw new SolvedacError(
 				"forbidden",
 				"NOT_CONFIGURED",
@@ -213,8 +226,7 @@ export const solvedacClient = {
 	},
 
 	async revokeToken(token: string): Promise<void> {
-		const config = getSolvedacConfig();
-		if (!config)
+		const config = requireConfig();
 			throw new SolvedacError(
 				"forbidden",
 				"NOT_CONFIGURED",
