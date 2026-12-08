@@ -5,7 +5,8 @@ import { problems, siteSettings, solvedacProblems } from "@/db/schema";
 import { enqueue } from "@/lib/queue/rating-queue";
 import { getRedisClient } from "@/lib/redis";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/redis-lock";
-import { solvedacClient } from "@/lib/solvedac/client";
+import { SolvedacError, solvedacClient } from "@/lib/solvedac/client";
+import { backoffMs } from "@/lib/solvedac/response";
 import type { ChangeItem } from "@/lib/solvedac/types";
 import {
 	deleteSolvedacLink,
@@ -30,6 +31,17 @@ const RUN_BUDGET_MS = 60_000;
 
 let lastRunAt = 0;
 let feedRunning = false;
+/** 연속 실패 횟수와 다음 시도 시각. 실패가 이어지면 5초 틱마다 다시 부르지 않도록 물러선다. */
+let feedFailures = 0;
+let feedRetryAt = 0;
+
+function scheduleFeedRetry(e: unknown): void {
+	feedFailures++;
+	const retryAfterMs =
+		e instanceof SolvedacError && e.retryAfterSec !== null ? e.retryAfterSec * 1000 : 0;
+	const delay = Math.max(retryAfterMs, Math.min(backoffMs(feedFailures - 1), POLL_INTERVAL_MS));
+	feedRetryAt = Date.now() + delay;
+}
 
 export async function requestFeedSync(): Promise<void> {
 	const redis = await getRedisClient();
@@ -47,6 +59,7 @@ export async function maybeRunFeedSync(): Promise<void> {
 }
 
 async function maybeRunFeedSyncInner(): Promise<void> {
+	if (Date.now() < feedRetryAt) return;
 	const redis = await getRedisClient();
 	const requested = (await redis.exists(FEED_REQUEST_KEY)) === 1;
 	if (!requested && Date.now() - lastRunAt < POLL_INTERVAL_MS) return;
@@ -59,7 +72,10 @@ async function maybeRunFeedSyncInner(): Promise<void> {
 		let r: Awaited<ReturnType<typeof runFeedSync>>;
 		try {
 			r = await runFeedSync();
+			feedFailures = 0;
+			feedRetryAt = 0;
 		} catch (e) {
+			scheduleFeedRetry(e);
 			await requestFeedSync().catch(() => {});
 			throw e;
 		}
@@ -105,13 +121,17 @@ export async function runFeedSync(): Promise<{
 
 export async function applyChangesPage(changes: ChangeItem[], nextCursor: number): Promise<void> {
 	const tierChanged: number[] = [];
+	const unknownTypes = new Set<string>();
 	await db.transaction(async (tx) => {
 		for (const item of changes) {
 			if (item.type === "problem") {
 				const changedId = await applyProblemChange(tx, item);
 				if (changedId !== null) tierChanged.push(changedId);
-			} else {
+			} else if (item.type === "account") {
 				await applyAccountChange(item);
+			} else {
+				// 대회·라운드 등 아직 다루지 않는 종류는 건너뛴다.
+				unknownTypes.add(String((item as { type?: unknown }).type));
 			}
 		}
 		await tx
@@ -124,6 +144,9 @@ export async function applyChangesPage(changes: ChangeItem[], nextCursor: number
 				setWhere: sql`${siteSettings.value} !~ '^[0-9]+$' OR ${siteSettings.value}::bigint < ${nextCursor}`,
 			});
 	});
+	if (unknownTypes.size > 0) {
+		console.warn("[solvedac] feed: skipped unknown change types", [...unknownTypes]);
+	}
 	for (const problemId of new Set(tierChanged)) {
 		try {
 			await enqueueSolverRatings(problemId);
