@@ -76,12 +76,13 @@ export async function getUserHeatmap(userId: number): Promise<HeatmapData> {
 			  AND s.verdict = 'accepted'
 			GROUP BY s.problem_id
 		)
+		-- created_at은 UTC 벽시계 시각(timestamp without time zone)이다. 하루 경계를 KST로 나눈다.
 		SELECT
-			TO_CHAR(solved_at, 'YYYY-MM-DD') AS "date",
+			TO_CHAR(solved_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') AS "date",
 			COUNT(*)::int AS "count"
 		FROM first_solve
 		WHERE solved_at >= ${oneYearAgo.toISOString()}
-		GROUP BY TO_CHAR(solved_at, 'YYYY-MM-DD')
+		GROUP BY 1
 		ORDER BY "date"
 	`);
 

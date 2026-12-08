@@ -3,8 +3,14 @@ import { ko } from "date-fns/locale";
 
 type DateInput = Date | string | number;
 
+/**
+ * 사이트 표준 시간대. 서버(UTC)와 브라우저가 같은 문자열을 만들어야 하이드레이션 때
+ * 날짜·시각이 바뀌며 깜빡이지 않는다. 교내 서비스이므로 KST로 고정한다.
+ */
+export const SITE_TIME_ZONE = "Asia/Seoul";
+
 interface FormatOptions {
-	/** 지정하지 않으면 실행 환경(서버/브라우저)의 기본 타임존 */
+	/** 지정하지 않으면 SITE_TIME_ZONE(KST) */
 	timeZone?: string;
 }
 
@@ -18,7 +24,7 @@ function parts(input: DateInput, withTime: boolean, opts?: FormatOptions) {
 		month: "2-digit",
 		day: "2-digit",
 		...(withTime ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}),
-		timeZone: opts?.timeZone,
+		timeZone: opts?.timeZone ?? SITE_TIME_ZONE,
 	});
 	const map = new Map(fmt.formatToParts(toDate(input)).map((p) => [p.type, p.value]));
 	const get = (t: Intl.DateTimeFormatPartTypes) => map.get(t) ?? "";
@@ -51,7 +57,7 @@ export function formatTime(input: DateInput, opts?: FormatOptions): string {
 		minute: "2-digit",
 		second: "2-digit",
 		hour12: false,
-		timeZone: opts?.timeZone,
+		timeZone: opts?.timeZone ?? SITE_TIME_ZONE,
 	});
 	const map = new Map(fmt.formatToParts(toDate(input)).map((p) => [p.type, p.value]));
 	const get = (t: Intl.DateTimeFormatPartTypes) => map.get(t) ?? "";
