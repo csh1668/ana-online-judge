@@ -13,7 +13,7 @@ export function ProblemTierBadge({ tier, solvedacLinked, size }: ProblemTierBadg
 	return (
 		<span
 			className="relative inline-flex shrink-0 leading-none"
-			title="solved.ac 연동 문제 · 난이도는 solved.ac 기준"
+			title="이 문제를 풀면 solved.ac의 풀이 진행 상황에 반영됩니다"
 		>
 			<TierBadge tier={tier} kind="problem" size={size} showTooltip={false} />
 			<SolvedacDot />
