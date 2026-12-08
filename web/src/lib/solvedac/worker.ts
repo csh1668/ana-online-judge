@@ -2,6 +2,7 @@ import "server-only";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/redis-lock";
 import { maybeRunFeedSync } from "@/lib/services/solvedac-feed";
 import { drainOutboxOnce } from "@/lib/services/solvedac-outbox-drain";
+import { runDailyReconcile } from "@/lib/services/solvedac-reconcile";
 import { isSolvedacEnabled } from "./config";
 
 const TICK_MS = 5000;
@@ -42,4 +43,10 @@ export function startSolvedacWorker(): void {
 export function stopSolvedacWorker(): void {
 	if (timer) clearInterval(timer);
 	timer = null;
+}
+
+export function registerSolvedacCron(cron: typeof import("node-cron")): void {
+	cron.schedule("30 4 * * *", () => runDailyReconcile().catch(console.error), {
+		timezone: "Asia/Seoul",
+	});
 }
