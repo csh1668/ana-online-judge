@@ -51,7 +51,6 @@ data/
 .claude
 .superpowers
 _workspace
-docs
 !web/src/app/docs/
 
 # CLI translate character pool (사적인 부원 이름 — 커밋 금지)
