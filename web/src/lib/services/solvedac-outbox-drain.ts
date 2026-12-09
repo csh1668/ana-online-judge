@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { type SolvedacOutboxKind, solvedacOutbox } from "@/db/schema";
 import { getLastRateLimitRemaining, SolvedacError, solvedacClient } from "@/lib/solvedac/client";
@@ -284,9 +284,17 @@ async function dropStandingsOfRemovedAccounts(): Promise<void> {
 		)`);
 }
 
-function dueRows(kind: SolvedacOutboxKind): Promise<Row[]> {
-	return db
-		.select()
+/**
+ * payload는 jsonb 텍스트로 읽어 직접 파싱한다. drizzle의 jsonb 컬럼은 드라이버가 이미 파싱한
+ * 문자열 값을 한 번 더 JSON.parse해서, 숫자로 읽히는 문자열 payload(계정·문제 id)를 숫자로 바꾼다.
+ * 그러면 sameRow가 영영 맞지 않아 행이 지워지지도 백오프되지도 않고 틱마다 다시 전송된다.
+ */
+async function dueRows(kind: SolvedacOutboxKind): Promise<Row[]> {
+	const rows = await db
+		.select({
+			...getTableColumns(solvedacOutbox),
+			payloadText: sql<string>`${solvedacOutbox.payload}::text`,
+		})
 		.from(solvedacOutbox)
 		.where(
 			and(
@@ -297,6 +305,7 @@ function dueRows(kind: SolvedacOutboxKind): Promise<Row[]> {
 		)
 		.orderBy(asc(solvedacOutbox.id))
 		.limit(BATCH_LIMIT);
+	return rows.map(({ payloadText, ...row }) => ({ ...row, payload: JSON.parse(payloadText) }));
 }
 
 export async function drainOutboxOnce(
