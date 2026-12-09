@@ -1,6 +1,6 @@
-import { and, count, countDistinct, eq, sql } from "drizzle-orm";
+import { and, count, countDistinct, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { type SubmissionVisibility, submissions } from "@/db/schema";
+import { type SubmissionVisibility, submissions, users } from "@/db/schema";
 import type { Language } from "@/lib/languages";
 import { ANIGMA_SOLVED_THRESHOLD } from "@/lib/services/solved-clause";
 
@@ -127,22 +127,30 @@ export async function getProblemRanking(
 
 	const languageFilter = language && language !== "all" ? sql`AND s.language = ${language}` : sql``;
 	const contestFilter = contestId ? sql`AND s.contest_id = ${contestId}` : sql``;
+	// 탈퇴한 사용자는 항상, 대회용 계정은 대회 밖 순위에서 뺀다. `u`는 users 별칭.
+	const userFilter = contestId
+		? sql`AND u.deleted_at IS NULL`
+		: sql`AND u.deleted_at IS NULL AND u.contest_id IS NULL`;
 
 	// Count distinct users with accepted submissions
 	const countConditions = [
 		eq(submissions.problemId, problemId),
 		eq(submissions.verdict, "accepted"),
+		isNull(users.deletedAt),
 	];
 	if (language && language !== "all") {
 		countConditions.push(eq(submissions.language, language as Language));
 	}
 	if (contestId) {
 		countConditions.push(eq(submissions.contestId, contestId));
+	} else {
+		countConditions.push(isNull(users.contestId));
 	}
 
 	const totalResult = await db
 		.select({ count: countDistinct(submissions.userId) })
 		.from(submissions)
+		.innerJoin(users, eq(users.id, submissions.userId))
 		.where(and(...countConditions));
 
 	const total = totalResult[0].count;
@@ -206,6 +214,7 @@ export async function getProblemRanking(
 					AND s2.verdict = 'accepted'
 					${languageFilter}
 					${contestFilter}
+					${userFilter}
 				ORDER BY s2.user_id, s2.execution_time ASC NULLS LAST, s2.memory_used ASC NULLS LAST
 				LIMIT 1
 			) best_ac ON TRUE
@@ -261,6 +270,7 @@ export async function getProblemRanking(
 				AND s.verdict = 'accepted'
 				${languageFilter}
 				${contestFilter}
+				${userFilter}
 			ORDER BY s.user_id, ${innerOrderBy}
 		) sub
 		ORDER BY ${outerOrderBy}

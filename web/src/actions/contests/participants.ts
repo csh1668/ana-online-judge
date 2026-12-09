@@ -123,7 +123,7 @@ export async function removeParticipantFromContest(contestId: number, userId: nu
 export async function searchUsers(query: string, limit: number = 20) {
 	await requireAdmin();
 	const { searchUsers: search } = await import("@/lib/services/users");
-	return search(query, limit);
+	return search(query, limit, { includeContestAccounts: true });
 }
 
 export type GetContestParticipantsReturn = Awaited<ReturnType<typeof getContestParticipants>>;

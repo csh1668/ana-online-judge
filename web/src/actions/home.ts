@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, desc, eq, gte, inArray, lte, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, lte, or, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { contestParticipants, contests, problems, submissions, users } from "@/db/schema";
 import { getSessionInfo } from "@/lib/auth-utils";
@@ -10,7 +10,10 @@ export type HomeStats = { problems: number; users: number; submissions: number }
 export async function getHomeStats(): Promise<HomeStats> {
 	const [p, u, s] = await Promise.all([
 		db.select({ count: count() }).from(problems).where(eq(problems.isPublic, true)),
-		db.select({ count: count() }).from(users),
+		db
+			.select({ count: count() })
+			.from(users)
+			.where(and(isNull(users.contestId), isNull(users.deletedAt))),
 		db.select({ count: count() }).from(submissions),
 	]);
 	return {

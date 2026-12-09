@@ -220,7 +220,15 @@ export async function deleteUser(userId: number, currentUserId: number) {
 	return { success: true };
 }
 
-export async function searchUsers(query: string, limit: number = 20) {
+/**
+ * 아이디·이름으로 사용자를 찾는다. 탈퇴한 사용자는 항상 빼고, 대회용 계정은 관리자 도구
+ * (대회 참가자 추가, 제출 필터 등)에서만 `includeContestAccounts`로 포함한다.
+ */
+export async function searchUsers(
+	query: string,
+	limit: number = 20,
+	options: { includeContestAccounts?: boolean } = {}
+) {
 	if (!query || query.trim().length === 0) {
 		return [];
 	}
@@ -244,6 +252,7 @@ export async function searchUsers(query: string, limit: number = 20) {
 		.where(
 			and(
 				isNull(users.deletedAt),
+				options.includeContestAccounts ? undefined : isNull(users.contestId),
 				or(ilike(users.username, searchTerm), ilike(users.name, searchTerm))
 			)
 		)
@@ -262,6 +271,7 @@ export async function getUserByUsername(username: string) {
 			defaultSubmissionVisibility: users.defaultSubmissionVisibility,
 			createdAt: users.createdAt,
 			deletedAt: users.deletedAt,
+			contestId: users.contestId,
 			mainExternalSite: users.mainExternalSite,
 			mainExternalRating: userDisplayHandle.rating,
 			solvedacHandle: userDisplaySolvedacJoin.table.handle,

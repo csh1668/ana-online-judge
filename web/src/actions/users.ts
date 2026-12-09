@@ -175,3 +175,9 @@ export async function changeOwnPassword(currentPassword: string, newPassword: st
 export async function searchUsersPublic(query: string, limit = 10) {
 	return searchUsersSvc(query, limit);
 }
+
+/** 관리자 도구용 사용자 검색. 대회용 계정도 포함한다. */
+export async function searchUsersForAdminTools(query: string, limit = 10) {
+	await requireAdmin();
+	return searchUsersSvc(query, limit, { includeContestAccounts: true });
+}

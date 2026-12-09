@@ -3,7 +3,7 @@
 import { Loader2, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { searchUsersPublic } from "@/actions/users";
+import { searchUsersForAdminTools } from "@/actions/users";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -38,7 +38,7 @@ export function AdminUserMultiSearch({ className }: { className?: string }) {
 		setLoading(true);
 		const t = setTimeout(async () => {
 			try {
-				const rows = await searchUsersPublic(query);
+				const rows = await searchUsersForAdminTools(query);
 				setItems(rows);
 			} finally {
 				setLoading(false);

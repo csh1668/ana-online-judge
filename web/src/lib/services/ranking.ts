@@ -73,6 +73,7 @@ export async function getUserRanking(options?: {
 			LEFT JOIN solve_stats ss ON ss.user_id = u.id
 			LEFT JOIN solvedac_links sl ON sl.user_id = u.id
 			WHERE u.contest_id IS NULL
+				AND u.deleted_at IS NULL
 				AND u.is_active = true
 			ORDER BY "solvedCount" DESC, "submissionCount" ASC
 			LIMIT ${limit} OFFSET ${offset}
@@ -80,7 +81,7 @@ export async function getUserRanking(options?: {
 		db.execute<{ count: number }>(sql`
 			SELECT COUNT(*)::int AS "count"
 			FROM users
-			WHERE contest_id IS NULL AND is_active = true
+			WHERE contest_id IS NULL AND deleted_at IS NULL AND is_active = true
 		`),
 	]);
 
