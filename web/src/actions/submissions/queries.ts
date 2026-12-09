@@ -1,5 +1,7 @@
 "use server";
 
+import { and, isNull, type SQL } from "drizzle-orm";
+import { users } from "@/db/schema";
 import { getSessionInfo } from "@/lib/auth-utils";
 import * as submissionsService from "@/lib/services/submissions";
 import {
@@ -19,14 +21,18 @@ export async function getSubmissions(options?: ListOptions) {
 	const { userId: viewerUserId, isAdmin } = await getSessionInfo();
 	const excludeContestSubmissions = options?.excludeContestSubmissions ?? false;
 
-	let extraWhere: ReturnType<typeof buildSubmissionListVisibilityWhere> | undefined;
+	// 탈퇴한 사용자의 제출은 관리자에게도 목록에서 숨긴다(관리자는 /admin/submissions에서 본다).
+	let extraWhere: SQL | undefined = isNull(users.deletedAt);
 	if (!isAdmin) {
 		const accessibleContestIds = viewerUserId ? await getAccessibleContestIds(viewerUserId) : [];
-		extraWhere = buildSubmissionListVisibilityWhere({
-			viewerUserId,
-			accessibleContestIds,
-			excludeContestSubmissions,
-		});
+		extraWhere = and(
+			extraWhere,
+			buildSubmissionListVisibilityWhere({
+				viewerUserId,
+				accessibleContestIds,
+				excludeContestSubmissions,
+			})
+		);
 	}
 
 	const { excludeContestSubmissions: _x, ...rest } = options ?? {};

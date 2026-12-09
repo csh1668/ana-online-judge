@@ -790,7 +790,7 @@ export const endpoints: Endpoint[] = [
 		}),
 		handler: async ({ query }) => {
 			const q = query as { q: string; limit: number };
-			return adminUsers.searchUsers(q.q, q.limit);
+			return adminUsers.searchUsers(q.q, q.limit, { includeContestAccounts: true });
 		},
 	},
 	{

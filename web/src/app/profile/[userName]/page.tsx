@@ -27,6 +27,10 @@ export async function generateMetadata({ params }: { params: Promise<{ userName:
 	const user = await getUserByUsername(decodeURIComponent(userName));
 	if (!user) return { title: "사용자를 찾을 수 없습니다" };
 	if (user.deletedAt) return { title: `${WITHDRAWN_USER_NAME} — AOJ` };
+	if (user.contestId !== null) {
+		const { isAdmin } = await getSessionInfo();
+		if (!isAdmin) return { title: "대회용 계정 — AOJ" };
+	}
 	return { title: `${user.name} — AOJ` };
 }
 
@@ -54,6 +58,15 @@ export default async function ProfilePage({
 
 	const { userId, isAdmin } = await getSessionInfo();
 	const isOwner = userId === user.id;
+
+	// 대회용 계정은 본인과 관리자 말고는 프로필을 볼 수 없다.
+	if (user.contestId !== null && !isAdmin && !isOwner) {
+		return (
+			<PageShell breadcrumb={[{ label: "프로필" }, { label: "대회용 계정" }]}>
+				<EmptyState>대회용 계정은 프로필을 공개하지 않습니다.</EmptyState>
+			</PageShell>
+		);
+	}
 
 	const [stats, heatmap, languageStats, submissionsData, handles, languageLabels] =
 		await Promise.all([
