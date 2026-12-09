@@ -1025,6 +1025,38 @@ fn redact_url_credentials(url: &str) -> String {
     url.to_string()
 }
 
+/// EXPIRE is a no-op on a missing key, so an expired lease (e.g. a heartbeat
+/// delayed past the TTL) must be re-claimed or it never comes back.
+async fn refresh_lease(conn: &mut MultiplexedConnection, worker_id: u32) -> redis::RedisResult<()> {
+    let key = format!("{}{}", keys::WORKER_LEASE_PREFIX, worker_id);
+    let refreshed: bool = redis::cmd("EXPIRE")
+        .arg(&key)
+        .arg(WORKER_LEASE_TTL_SECS as usize)
+        .query_async(conn)
+        .await?;
+    if refreshed {
+        return Ok(());
+    }
+
+    let reclaimed: Option<String> = redis::cmd("SET")
+        .arg(&key)
+        .arg("claimed")
+        .arg("NX")
+        .arg("EX")
+        .arg(WORKER_LEASE_TTL_SECS as usize)
+        .query_async(conn)
+        .await?;
+    if reclaimed.is_some() {
+        warn!("Worker lease {} had expired; re-claimed it", worker_id);
+    } else {
+        error!(
+            "Worker lease {} expired and was taken by another worker",
+            worker_id
+        );
+    }
+    Ok(())
+}
+
 /// Spawn a background task to keep the worker lease alive
 fn spawn_lease_heartbeat(client: redis::Client, worker_id: u32) -> JoinHandle<()> {
     tokio::spawn(async move {
@@ -1035,13 +1067,7 @@ fn spawn_lease_heartbeat(client: redis::Client, worker_id: u32) -> JoinHandle<()
 
             match get_connection_with_retry(&client).await {
                 Ok(mut conn) => {
-                    let key = format!("{}{}", keys::WORKER_LEASE_PREFIX, worker_id);
-                    if let Err(e) = redis::cmd("EXPIRE")
-                        .arg(&key)
-                        .arg(WORKER_LEASE_TTL_SECS as usize)
-                        .query_async::<()>(&mut conn)
-                        .await
-                    {
+                    if let Err(e) = refresh_lease(&mut conn, worker_id).await {
                         warn!("Failed to refresh worker lease {}: {}", worker_id, e);
                     }
                 }
