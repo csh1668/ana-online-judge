@@ -97,7 +97,7 @@ export function Footer() {
 						>
 							solved.ac
 						</Link>
-						의 저작이며, ANA Online Judge는 solved.ac와 무관한 서비스입니다.
+						의 저작입니다.
 					</p>
 				</div>
 			</div>

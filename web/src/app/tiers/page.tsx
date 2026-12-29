@@ -41,7 +41,7 @@ export default async function TiersPage() {
 							>
 								solved.ac
 							</a>
-							의 저작권 자산이며, ANA Online Judge는 solved.ac와 무관한 별개의 서비스입니다.
+							의 저작권 자산입니다.
 						</>
 					}
 				/>

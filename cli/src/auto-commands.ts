@@ -511,11 +511,18 @@ function addCustomCommands(program: Command, contracts: EndpointContract[]): voi
 			"Explicit pairs: INPUT:OUTPUT INPUT:OUTPUT ... (overrides --dir)"
 		)
 		.option("-s, --score <n>", "Default score for each testcase", "0")
+		.option("--subtask-group <n>", "Subtask group for each testcase", "0")
 		.option("--visible", "Make visible (default: hidden)")
 		.action(
 			async (
 				problemId: string,
-				opts: { dir?: string; pairs?: string[]; score?: string; visible?: boolean }
+				opts: {
+					dir?: string;
+					pairs?: string[];
+					score?: string;
+					subtaskGroup?: string;
+					visible?: boolean;
+				}
 			) => {
 				const client = new ApiClient();
 
@@ -550,7 +557,8 @@ function addCustomCommands(program: Command, contracts: EndpointContract[]): voi
 				const formData = new FormData();
 				const score = opts.score ?? "0";
 				const isHidden = !opts.visible;
-				const metadata = pairs.map(() => ({ score: Number(score), isHidden }));
+				const subtaskGroup = Number(opts.subtaskGroup ?? "0");
+				const metadata = pairs.map(() => ({ score: Number(score), isHidden, subtaskGroup }));
 
 				for (const p of pairs) {
 					const inputBuf = fs.readFileSync(p.input);
