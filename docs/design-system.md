@@ -38,7 +38,7 @@
 
 | 용도 | 폰트 | 크기 | 무게 |
 |---|---|---|---|
-| 로고 (헤더) | Mulmaru | 24px | normal |
+| 로고 (헤더) | `AojSymbol` 28px + Mulmaru | 24px | normal |
 | 페이지 타이틀 | Pretendard | 2xl | bold, tracking-tight |
 | 섹션 타이틀 | Pretendard | lg | semibold |
 | 본문 | Pretendard | sm | normal |

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AojSymbol } from "@/components/layout/aoj-symbol";
 import { OG_COLORS, OG_FONT, OG_PANEL } from "./tokens";
 
 const ANA_LETTERS = [
@@ -31,6 +32,8 @@ function TitleLines() {
 			<div
 				style={{
 					display: "flex",
+					alignItems: "center",
+					gap: 18,
 					marginTop: 20,
 					fontFamily: OG_FONT.title,
 					fontSize: 54,
@@ -38,7 +41,8 @@ function TitleLines() {
 					color: OG_COLORS.paper,
 				}}
 			>
-				{"</> AOJ"}
+				<AojSymbol size={63} holeColor={OG_COLORS.navy} />
+				<span>AOJ</span>
 			</div>
 			<div
 				style={{

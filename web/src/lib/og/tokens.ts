@@ -29,7 +29,7 @@ export const OG_COLORS = {
 	runtime: "#B8A0E5", // --verdict-runtime (dark)
 	presentation: "#F0B079", // --verdict-presentation (dark)
 	brown: "#B86C2C", // --verdict-presentation (light)
-	logoBg: "#F1EDEC", // android-chrome-512x512.png의 불투명 배경색
+	logoBg: "#FFFFFF", // android-chrome-512x512.png의 불투명 배경색
 } as const;
 
 /** 두 hex 색을 t(0~1) 비율로 섞는다. 토큰에 없는 음영/밝은 색을 토큰끼리 만들 때 쓴다. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Code2, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -8,6 +8,7 @@ import { UserMenu } from "@/components/auth/user-menu";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { AojSymbol } from "./aoj-symbol";
 import { ThemeToggle } from "./theme-toggle";
 
 const problemsMenu = {
@@ -61,7 +62,7 @@ export function Header({ activeCounts }: { activeCounts?: HeaderActiveCounts }) 
 				{/* Logo */}
 				<div className="flex items-center gap-2">
 					<Link href="/" className="flex items-center gap-2 font-mulmaru">
-						<Code2 className="size-6" />
+						<AojSymbol className="size-7" />
 						<span className="text-2xl leading-none">AOJ</span>
 					</Link>
 				</div>
